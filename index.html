@@ -1781,6 +1781,11 @@
 
         <h3 class="section-title" style="margin-top:20px;">💬 给家长的建议</h3>
         <div class="advice-box" id="parent-advice">暂无练习数据，先让小朋友玩一轮吧！</div>
+
+        <div style="margin-top:16px; padding-top:14px; border-top:1px dashed #E2E8F0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13px; color:var(--text-sub); font-weight:700;">
+          <span>🔊 当前读题语音：<strong id="parent-voice-status" style="color:var(--text-main);">检测中...</strong></span>
+          <button type="button" class="icon-pill" style="font-size:13px; padding:6px 12px;" onclick="testZhVoice()">🔊 试听普通话</button>
+        </div>
       </section>
 
       <section class="card parent-panel" id="panel-history">
@@ -1931,6 +1936,7 @@
         if (typeof window.speechSynthesis !== 'undefined') {
           try {
             const silent = new SpeechSynthesisUtterance('');
+            silent.lang = 'zh-CN';
             silent.volume = 0;
             window.speechSynthesis.speak(silent);
           } catch (e) {}
@@ -1992,36 +1998,124 @@
     let cachedEnVoice = null;
     let cachedZhVoice = null;
 
+    // Exclude Apple Eloquence / novelty robotic voices (e.g. Eddy/Flo/Grandma...) that sort before Tingting on iOS
+    const NOVELTY_VOICE_RE = /eloquence|eddy|flo\b|grandma|grandpa|reed\b|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|ralph|kathy|fred\b|junior|princess|bruce|agnes|vicki|hysterical|deranged|novelty/i;
+
+    function normLang(l) {
+      return (l || '').toLowerCase().replace(/_/g, '-');
+    }
+
+    function isNoveltyVoice(v) {
+      const sig = `${v.name || ''} ${v.voiceURI || ''}`;
+      return NOVELTY_VOICE_RE.test(sig);
+    }
+
+    function voiceMatchScore(v, keywords) {
+      const sig = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase();
+      for (let i = 0; i < keywords.length; i++) {
+        if (sig.includes(keywords[i])) return i;
+      }
+      return -1;
+    }
+
+    function pickBestFromPool(pool, keywords) {
+      if (!pool || pool.length === 0) return null;
+      const clean = pool.filter(v => !isNoveltyVoice(v));
+      if (clean.length === 0) return null;
+
+      // Prefer offline local voices so iPhone/Pad works without internet
+      const localClean = clean.filter(v => v.localService);
+      const candidates = localClean.length > 0 ? localClean : clean;
+
+      let best = null;
+      let bestRank = Infinity;
+      for (const v of candidates) {
+        const idx = voiceMatchScore(v, keywords);
+        if (idx >= 0) {
+          const uri = (v.voiceURI || '').toLowerCase();
+          const qualityBonus = (uri.includes('premium') || uri.includes('enhanced')) ? -0.5 : 0;
+          const rank = idx + qualityBonus;
+          if (rank < bestRank) { bestRank = rank; best = v; }
+        }
+      }
+      if (best) return best;
+
+      return candidates.find(v => v.default) || candidates[0];
+    }
+
     function pickVoiceByLang(lang) {
       if (typeof window.speechSynthesis === 'undefined') return null;
-      const isZh = lang.toLowerCase().startsWith('zh');
+      const isZh = normLang(lang).startsWith('zh');
       if (isZh && cachedZhVoice) return cachedZhVoice;
       if (!isZh && cachedEnVoice) return cachedEnVoice;
 
       const voices = window.speechSynthesis.getVoices() || [];
-      const allLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(isZh ? 'zh' : 'en'));
-      if (allLang.length === 0) return null;
-      // Prefer offline local voices so Pad works without internet
-      const localList = allLang.filter(v => v.localService);
-      const list = localList.length > 0 ? localList : allLang;
+      if (voices.length === 0) return null;
 
-      const preferred = isZh
-        ? ['tingting', 'ting-ting', 'meijia', 'sinji', 'xiaoxiao', 'yaoyao', 'google 普通话']
-        : ['samantha', 'karen', 'tessa', 'moira', 'victoria', 'ava', 'allison', 'google us english'];
+      if (isZh) {
+        // Strictly select Mainland Mandarin (zh-CN / zh-Hans / cmn-Hans-CN), never Cantonese (zh-HK / yue) or Eloquence
+        const zhCnKeywords = [
+          'tingting', 'ting-ting', '婷婷',
+          'xiaoxiao', '晓晓', 'xiaoyi', '晓伊', 'yaoyao', '瑶瑶', 'huihui', '慧慧',
+          'lili', '丽丽', 'yu-shu', 'yushu', '语舒', 'lanlan', '岚岚', 'shanshan', '珊珊', 'tiantian', '甜甜',
+          'li-mu', 'limu', '李木', 'xiaomei', '小美', 'xiaoyan', '小燕', 'yunxi', '云希', 'kangkang', '康康',
+          'zh-cn.yue', 'siri', 'google 普通话', '普通话', 'mandarin', 'putonghua'
+        ];
+        const cnPool = voices.filter(v => {
+          const l = normLang(v.lang);
+          const sig = `${v.name || ''} ${v.voiceURI || ''}`;
+          const isCantonese = l.includes('hk') || l.includes('mo') || l.startsWith('yue') || /粤语|cantonese|sinji|善怡/i.test(sig);
+          if (isCantonese) return false;
+          return l === 'zh-cn' || l === 'zh-hans' || l === 'zh-hans-cn' || l === 'cmn-hans-cn' || l === 'cmn-cn' || l === 'zh';
+        });
+        let picked = pickBestFromPool(cnPool, zhCnKeywords);
 
-      for (const kw of preferred) {
-        const hit = list.find(v => (v.name || '').toLowerCase().includes(kw));
-        if (hit) {
-          if (isZh) cachedZhVoice = hit; else cachedEnVoice = hit;
-          return hit;
+        // Fallback to Taiwan Mandarin (zh-TW) only if no zh-CN voice exists
+        if (!picked) {
+          const twPool = voices.filter(v => {
+            const l = normLang(v.lang);
+            return l === 'zh-tw' || l === 'zh-hant' || l === 'zh-hant-tw' || l === 'cmn-hant-tw';
+          });
+          picked = pickBestFromPool(twPool, ['meijia', '美佳', 'hsiaochen', '晓臻', 'zh-tw']);
         }
+
+        if (picked) cachedZhVoice = picked;
+        return picked;
+      } else {
+        const enKeywords = [
+          'samantha', 'ava', 'allison', 'karen', 'tessa', 'moira', 'victoria',
+          'serena', 'jenny', 'aria', 'siri', 'google us english', 'google uk english female'
+        ];
+        const enUsPool = voices.filter(v => normLang(v.lang).startsWith('en-us'));
+        let picked = pickBestFromPool(enUsPool, enKeywords);
+        if (!picked) {
+          const enAllPool = voices.filter(v => normLang(v.lang).startsWith('en'));
+          picked = pickBestFromPool(enAllPool, enKeywords);
+        }
+        if (picked) cachedEnVoice = picked;
+        return picked;
       }
-      if (isZh) cachedZhVoice = list[0]; else cachedEnVoice = list[0];
-      return list[0];
     }
 
     if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = () => { cachedEnVoice = null; cachedZhVoice = null; };
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedEnVoice = null;
+        cachedZhVoice = null;
+        updateParentVoiceInfo();
+      };
+    }
+
+    function numToZh(n) {
+      const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      const num = Number(n);
+      if (Number.isNaN(num) || num < 0 || num > 100) return String(n);
+      if (num < 10) return digits[num];
+      if (num === 10) return '十';
+      if (num < 20) return '十' + digits[num - 10];
+      if (num === 100) return '一百';
+      const tens = Math.floor(num / 10);
+      const ones = num % 10;
+      return digits[tens] + '十' + (ones === 0 ? '' : digits[ones]);
     }
 
     let speakDelayTimer = null;
@@ -2036,10 +2130,14 @@
             if (window.speechSynthesis.paused) window.speechSynthesis.resume();
             const utter = new SpeechSynthesisUtterance(text);
             const voice = pickVoiceByLang(lang);
-            if (voice) utter.voice = voice;
-            utter.lang = lang;
-            utter.rate = lang.startsWith('zh') ? 0.95 : 0.94;
-            utter.pitch = 1.1;
+            if (voice) {
+              utter.voice = voice;
+              utter.lang = voice.lang || lang;
+            } else {
+              utter.lang = lang;
+            }
+            utter.rate = 0.94;
+            utter.pitch = 1.05;
             window.speechSynthesis.speak(utter);
           } catch (e) {}
         }, 40);
@@ -2050,7 +2148,27 @@
       if (!game) return;
       const q = game.questions[game.index];
       if (!q) return;
-      speakText(`${q.a} ${q.op === '+' ? '加' : '减'} ${q.b}，等于几？`, 'zh-CN');
+      const opWord = q.op === '+' ? '加' : '减';
+      speakText(`${numToZh(q.a)}${opWord}${numToZh(q.b)}，等于几？`, 'zh-CN');
+    }
+
+    function updateParentVoiceInfo() {
+      const el = document.getElementById('parent-voice-status');
+      if (!el) return;
+      if (typeof window.speechSynthesis === 'undefined') {
+        el.textContent = '当前浏览器不支持语音朗读';
+        return;
+      }
+      const v = pickVoiceByLang('zh-CN');
+      el.textContent = v ? `${v.name} (${v.lang})` : '系统默认普通话 (zh-CN)';
+    }
+
+    function testZhVoice() {
+      const prev = settings.voiceOn;
+      settings.voiceOn = true;
+      speakText('八加五，等于几？', 'zh-CN');
+      settings.voiceOn = prev;
+      updateParentVoiceInfo();
     }
 
     /* ============================================================
@@ -2574,7 +2692,7 @@
     function selectOp(op) { playClickSound(); settings.opMode = op; saveStore(); renderHome(); }
     function selectCount(cnt) { playClickSound(); settings.count = cnt; saveStore(); renderHome(); }
     function toggleSound() { settings.soundOn = !settings.soundOn; saveStore(); if (settings.soundOn) playClickSound(); renderHome(); }
-    function toggleVoice() { settings.voiceOn = !settings.voiceOn; saveStore(); playClickSound(); if (settings.voiceOn) speakText('Hello!'); renderHome(); }
+    function toggleVoice() { settings.voiceOn = !settings.voiceOn; saveStore(); playClickSound(); if (settings.voiceOn) speakText('你好，开始玩吧！', 'zh-CN'); renderHome(); }
 
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
@@ -3024,6 +3142,7 @@
         if (mCnt > 0) lines.push(`📌 当前错题本有 ${mCnt} 题，建议下次先做「错题专项」。`);
       }
       document.getElementById('parent-advice').innerHTML = lines.join('<br>');
+      updateParentVoiceInfo();
 
       // History
       const histEl = document.getElementById('history-list');
