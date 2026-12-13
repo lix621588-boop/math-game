@@ -1,0 +1,3148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="数学大冒险" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>数学大冒险</title>
+  <style>
+    :root {
+      --bg-top: #FFF6E5;
+      --bg-bottom: #E8F8FF;
+      --card-bg: #FFFFFF;
+      --primary: #FF8A3D;
+      --primary-dark: #D96517;
+      --accent-blue: #4D96FF;
+      --accent-blue-dark: #2B6FD6;
+      --accent-purple: #9B72FF;
+      --accent-purple-dark: #7449DB;
+      --success: #38C976;
+      --success-dark: #1F9E55;
+      --danger: #FF6B6B;
+      --text-main: #2D3548;
+      --text-sub: #6B768C;
+      --shadow-soft: 0 8px 22px rgba(45, 53, 72, 0.08);
+      --radius-lg: 26px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, .level-card, .history-item, .dot-cell, .avatar-chip, .choice-chip {
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--bg-top) 0%, #FFFBF2 48%, var(--bg-bottom) 100%);
+    }
+
+    .bg-decor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bg-blob {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.4;
+    }
+    .bg-blob.b1 { width: 210px; height: 210px; background: #FFE2B3; top: -60px; left: -60px; }
+    .bg-blob.b2 { width: 250px; height: 250px; background: #CBEFFF; bottom: -75px; right: -60px; }
+    .bg-blob.b3 { width: 140px; height: 140px; background: #FFD6E5; top: 38%; right: -50px; }
+    .bg-blob.b4 { width: 130px; height: 130px; background: #D8F5E3; bottom: 15%; left: -45px; }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==================== TOP BAR (ICON-FIRST) ==================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FFB347, #FF7B54);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      box-shadow: 0 4px 0 #D95D39;
+    }
+
+    .brand-title {
+      font-size: 25px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 56px;
+      height: 54px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 3px solid #E5ECF5;
+      background: #FFFFFF;
+      color: var(--text-main);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #DCE4F0;
+      transition: transform 0.08s ease;
+    }
+
+    .icon-pill:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #DCE4F0;
+    }
+
+    .icon-pill.active {
+      background: #FFF4DC;
+      border-color: #FFD166;
+      box-shadow: 0 4px 0 #E6B84C;
+    }
+
+    .icon-pill.parent-btn {
+      background: #F1EDFF;
+      border-color: #D2C2FF;
+      color: #5B3DC4;
+      box-shadow: 0 4px 0 #BDA8F7;
+      font-size: 18px;
+    }
+
+    .star-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 54px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FFF3C4, #FFE28A);
+      border: 3px solid #F7C948;
+      font-weight: 900;
+      font-size: 22px;
+      color: #9A6300;
+    }
+
+    /* Screens */
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeUp 0.2s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-soft);
+      border: 3px solid #F2F5FA;
+      margin-bottom: 14px;
+    }
+
+    /* ==================== HOME SCREEN (MINIMAL TEXT, VISUAL) ==================== */
+    .avatar-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, #FFF7E2 0%, #FFE8CC 100%);
+      border-color: #FFD7A3;
+      padding: 14px 20px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-big {
+      width: 78px;
+      height: 78px;
+      border-radius: 24px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 50px;
+      box-shadow: 0 5px 0 rgba(230, 145, 56, 0.26);
+      flex-shrink: 0;
+    }
+
+    .avatar-picker {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .avatar-chip {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      border: 3.5px solid #FFFFFF;
+      background: rgba(255,255,255,0.78);
+      font-size: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+
+    .avatar-chip.selected {
+      background: #FFFFFF;
+      border-color: var(--primary);
+      box-shadow: 0 5px 12px rgba(255, 138, 61, 0.38);
+      transform: scale(1.1);
+    }
+
+    /* Difficulty Cards - Example Equation Driven */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .level-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 460px) {
+      .level-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .level-card {
+      border-radius: 24px;
+      padding: 18px 10px;
+      border: 3.5px solid #EDF1F7;
+      background: #F9FBFE;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s, border-color 0.12s, box-shadow 0.12s;
+    }
+
+    .level-card.selected {
+      background: #FFF8EC;
+      border-color: var(--primary);
+      box-shadow: 0 7px 0 #FFD0A6;
+      transform: translateY(-2px);
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 900;
+      background: #E8F1FF;
+      color: #2E6BD6;
+      margin-bottom: 8px;
+    }
+
+    .level-card.selected .level-badge {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .level-icon {
+      font-size: 44px;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .level-name {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .level-example {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 2px solid #EAEFF6;
+      font-size: 18px;
+      font-weight: 900;
+      color: #55627A;
+    }
+
+    .level-stars-mini {
+      margin-top: 8px;
+      font-size: 17px;
+      letter-spacing: 2px;
+      color: #F5B400;
+    }
+
+    /* Quick controls row */
+    .quick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .chip-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .choice-chip {
+      min-width: 88px;
+      height: 66px;
+      padding: 0 22px;
+      border-radius: 20px;
+      border: 3.5px solid #E6ECF5;
+      background: #F9FBFE;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+    }
+
+    .choice-chip.selected {
+      background: #EBF7FF;
+      border-color: var(--accent-blue);
+      color: var(--accent-blue-dark);
+      box-shadow: 0 4px 0 #C2DEFF;
+    }
+
+    /* 3D Buttons */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 64px;
+      padding: 16px 32px;
+      border-radius: 24px;
+      border: none;
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #FFFFFF;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-3d:active { transform: scale(0.96); }
+
+    .btn-orange {
+      background: linear-gradient(180deg, #FF9E4F 0%, #FF7B29 100%);
+      box-shadow: 0 8px 0 #D85B0E;
+    }
+    .btn-orange:active { box-shadow: 0 2px 0 #D85B0E; }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #64A8FF 0%, #3E88F7 100%);
+      box-shadow: 0 7px 0 #2365CC;
+    }
+    .btn-blue:active { box-shadow: 0 2px 0 #2365CC; }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #AC87FF 0%, #895BF5 100%);
+      box-shadow: 0 7px 0 #6638CF;
+    }
+    .btn-purple:active { box-shadow: 0 2px 0 #6638CF; }
+
+    .btn-soft {
+      background: #F1F5FA;
+      color: var(--text-main);
+      box-shadow: 0 6px 0 #D8E1EE;
+      font-size: 22px;
+      padding: 14px 26px;
+    }
+    .btn-soft:active { box-shadow: 0 1px 0 #D8E1EE; }
+
+    .start-cta-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .btn-start-huge {
+      min-width: 320px;
+      height: 82px;
+      font-size: 30px;
+      border-radius: 28px;
+    }
+
+    /* Sticker wall */
+    .sticker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .sticker-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sticker-slot {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      border: 2.5px dashed #DCE4F0;
+      background: #F8FAFD;
+      position: relative;
+    }
+
+    .sticker-slot.unlocked {
+      border-style: solid;
+      border-color: #FFD166;
+      background: #FFFBF0;
+      box-shadow: 0 4px 8px rgba(255, 209, 102, 0.3);
+    }
+
+    .sticker-slot.locked {
+      filter: grayscale(1);
+      opacity: 0.42;
+    }
+
+    .sticker-need {
+      position: absolute;
+      bottom: -8px;
+      font-size: 11px;
+      font-weight: 900;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 99px;
+      padding: 0 6px;
+      color: #6B768C;
+    }
+
+    /* ==================== GAMEPLAY SCREEN (IPAD ONE-SCREEN) ==================== */
+    .game-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 54px;
+      padding: 0 18px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      border: 3px solid #E9EFF7;
+      font-weight: 900;
+      font-size: 20px;
+      color: var(--text-main);
+    }
+
+    .combo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 54px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FF7B54, #FFB26B);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 21px;
+      box-shadow: 0 4px 12px rgba(255, 123, 84, 0.35);
+      opacity: 0;
+      transform: scale(0.7);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .combo-badge.show { opacity: 1; transform: scale(1); }
+
+    /* Track */
+    .track-card {
+      padding: 10px 18px;
+      margin-bottom: 12px;
+    }
+
+    .track-bar-outer {
+      position: relative;
+      height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .track-line {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: #EAF1F8;
+      overflow: hidden;
+    }
+
+    .track-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4ECDC4, #38C976, #FFD166);
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .track-runner {
+      position: absolute;
+      left: 4%;
+      top: 50%;
+      transform: translate(-50%, -58%);
+      font-size: 36px;
+      transition: left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .track-goal {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-55%);
+      font-size: 30px;
+    }
+
+    /* Question Arena */
+    .question-card {
+      text-align: center;
+      padding: 16px 20px 22px;
+    }
+
+    .mascot-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      min-height: 52px;
+    }
+
+    .game-mascot {
+      font-size: 48px;
+      line-height: 1;
+    }
+    .game-mascot.happy { animation: bounceHappy 0.5s ease; }
+    .game-mascot.oops { animation: wobbleOops 0.4s ease; }
+
+    @keyframes bounceHappy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-16px) scale(1.2) rotate(-8deg); }
+      75% { transform: translateY(-4px) scale(1.06) rotate(6deg); }
+    }
+    @keyframes wobbleOops {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-14deg); }
+      55% { transform: rotate(12deg); }
+      80% { transform: rotate(-6deg); }
+    }
+
+    .short-bubble {
+      background: #F4F9FF;
+      border: 2.5px solid #D8EAFF;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #2A5BA8;
+    }
+    .short-bubble.success { background: #EAFAF1; border-color: #A8E6C3; color: #1D7E47; }
+    .short-bubble.encourage { background: #FFF4EC; border-color: #FFD0B3; color: #C45112; }
+
+    .equation-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 6px 0 14px;
+    }
+
+    .equation-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 16px 32px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #FFFDF8 0%, #FFF4DF 100%);
+      border: 4px solid #FFE0AE;
+      box-shadow: inset 0 -4px 0 #F7D49A;
+    }
+
+    .eq-num {
+      font-size: clamp(48px, 8vw, 72px);
+      font-weight: 900;
+      color: #2D3548;
+      line-height: 1;
+    }
+
+    .eq-op {
+      font-size: clamp(44px, 7.5vw, 64px);
+      font-weight: 900;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .eq-op.minus { color: var(--accent-blue); }
+
+    .eq-eq {
+      font-size: clamp(40px, 7vw, 58px);
+      font-weight: 900;
+      color: #8D99AE;
+      line-height: 1;
+    }
+
+    .eq-answer-slot {
+      min-width: 92px;
+      height: 80px;
+      padding: 0 14px;
+      border-radius: 22px;
+      border: 4px dashed #FFB870;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(46px, 8vw, 68px);
+      font-weight: 900;
+      color: #FF8A3D;
+      transition: all 0.2s;
+    }
+    .eq-answer-slot.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: #E9FBF0;
+      color: var(--success-dark);
+      transform: scale(1.08);
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 60px;
+      padding: 0 26px;
+      border-radius: 999px;
+      border: 3px solid #DCE7F5;
+      background: #FFFFFF;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 5px 0 #D8E3F2;
+    }
+    .tool-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #D8E3F2; }
+    .tool-btn.hint-btn {
+      background: #FFF9E6;
+      border-color: #FFD166;
+      color: #9E6300;
+      box-shadow: 0 5px 0 #E6B84C;
+    }
+
+    /* ==================== ANIMATED COUNTING STAGE ==================== */
+    .count-stage {
+      display: none;
+      margin: 0 auto 20px;
+      max-width: 820px;
+      background: #F5FAFF;
+      border: 3px solid #BFE0FF;
+      border-radius: 26px;
+      padding: 16px 20px 20px;
+      animation: fadeUp 0.2s ease;
+    }
+    .count-stage.show { display: block; }
+
+    .count-stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .live-counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 3px solid #96C8FF;
+      font-size: 24px;
+      font-weight: 900;
+      color: #2160C4;
+    }
+
+    .live-counter-num {
+      display: inline-block;
+      min-width: 36px;
+      font-size: 32px;
+      color: #FF7A21;
+      transition: transform 0.12s;
+    }
+    .live-counter-num.bump { transform: scale(1.35); }
+
+    .replay-count-btn {
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 3px solid #96C8FF;
+      background: #FFFFFF;
+      color: #2160C4;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #C7E1FF;
+    }
+    .replay-count-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C7E1FF; }
+
+    .count-arena {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      min-height: 92px;
+    }
+
+    /* Ten-frame box (for <= 20) */
+    .ten-frame {
+      display: grid;
+      grid-template-columns: repeat(5, 56px);
+      gap: 8px;
+      padding: 12px;
+      border-radius: 20px;
+      background: #FFFFFF;
+      border: 3px solid #DCEBFA;
+      position: relative;
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+    }
+
+    .ten-frame.full-ten {
+      border-color: #FFB830;
+      background: #FFFDF0;
+      box-shadow: 0 0 0 4px rgba(255, 184, 48, 0.25);
+    }
+
+    .ten-tag {
+      position: absolute;
+      top: -14px;
+      right: -8px;
+      background: #FF9F1C;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ten-frame.full-ten .ten-tag { opacity: 1; transform: scale(1); }
+
+    .dot-cell {
+      width: 56px;
+      height: 56px;
+      border-radius: 15px;
+      background: #F4F8FC;
+      border: 2px dashed #E1EAF5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .count-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.2);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+
+    .count-item.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .count-item.pulse {
+      animation: itemPop 0.45s ease;
+    }
+
+    .count-item.crossed {
+      opacity: 0.28;
+      transform: scale(0.82) rotate(-10deg);
+      filter: grayscale(0.7);
+    }
+
+    .count-item.crossed::after {
+      content: "✕";
+      position: absolute;
+      font-size: 26px;
+      font-weight: 900;
+      color: #E53935;
+    }
+
+    .count-item.tapped {
+      animation: itemPop 0.32s ease;
+      filter: drop-shadow(0 0 6px rgba(255, 165, 0, 0.7));
+    }
+
+    @keyframes itemPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.38); }
+      100% { transform: scale(1); }
+    }
+
+    .item-badge-num {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 3px;
+      border-radius: 99px;
+      background: #FF8A3D;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: all 0.2s;
+    }
+    .dot-cell.numbered .item-badge-num {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Big numbers (20-100) animated rods & cubes */
+    .block-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      border: 3px solid #DCEBFA;
+      max-width: 310px;
+    }
+
+    .anim-rod {
+      width: 26px;
+      height: 70px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #FFB84D, #FF8429);
+      border: 2px solid #D9640E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      position: relative;
+      opacity: 0;
+      transform: translateY(-18px) scale(0.6);
+      transition: all 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .anim-rod.visible { opacity: 1; transform: translateY(0) scale(1); }
+    .anim-rod.green-rod {
+      background: linear-gradient(180deg, #5CE092, #2AC26A);
+      border-color: #1B944E;
+    }
+    .anim-rod.crossed {
+      opacity: 0.25;
+      transform: scale(0.85) rotate(-8deg);
+      filter: grayscale(0.7);
+    }
+    .anim-rod.crossed::after {
+      content: "✕";
+      position: absolute;
+      font-size: 22px;
+      color: #E53935;
+    }
+
+    .anim-cube {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #6CE3D8, #38C2B5);
+      border: 2px solid #1E9489;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      position: relative;
+      opacity: 0;
+      transform: scale(0.3);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .anim-cube.visible { opacity: 1; transform: scale(1); }
+    .anim-cube.blue-cube {
+      background: linear-gradient(180deg, #74B6FF, #428FF7);
+      border-color: #2468CC;
+    }
+    .anim-cube.crossed {
+      opacity: 0.25;
+      transform: scale(0.78);
+      filter: grayscale(0.7);
+    }
+    .anim-cube.crossed::after {
+      content: "✕";
+      position: absolute;
+      font-size: 18px;
+      color: #E53935;
+    }
+
+    .arena-op-sign {
+      font-size: 32px;
+      font-weight: 900;
+      color: #FF8A3D;
+    }
+    .arena-op-sign.minus { color: #4D96FF; }
+
+    .make-ten-eq {
+      margin-top: 10px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #2160C4;
+      background: #FFFFFF;
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 2px solid #CBE4FF;
+    }
+
+    /* ==================== 4 BIG CHOICE BUTTONS ==================== */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .option-btn {
+      position: relative;
+      height: 124px;
+      border-radius: 30px;
+      border: none;
+      font-size: clamp(48px, 7.5vw, 66px);
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      transition: transform 0.09s ease, box-shadow 0.09s ease;
+    }
+
+    .option-btn.opt-0 {
+      background: linear-gradient(180deg, #5EB0FF 0%, #3E8DF7 100%);
+      box-shadow: 0 8px 0 #246AD1;
+    }
+    .option-btn.opt-1 {
+      background: linear-gradient(180deg, #50DFCF 0%, #2EC2B3 100%);
+      box-shadow: 0 8px 0 #1D9488;
+    }
+    .option-btn.opt-2 {
+      background: linear-gradient(180deg, #B28DFF 0%, #8E62F7 100%);
+      box-shadow: 0 8px 0 #6A3FD1;
+    }
+    .option-btn.opt-3 {
+      background: linear-gradient(180deg, #FF82AF 0%, #F55B92 100%);
+      box-shadow: 0 8px 0 #CC396D;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(180deg, #4CE08A 0%, #28C268 100%) !important;
+      box-shadow: 0 8px 0 #1B914C !important;
+      animation: popCorrect 0.36s ease;
+    }
+    .option-btn.correct::after {
+      content: "✓";
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: #22A359;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.14);
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(180deg, #FF9E8A 0%, #F26B5B 100%) !important;
+      box-shadow: 0 4px 0 #C44738 !important;
+      opacity: 0.65;
+      animation: shakeWrong 0.35s ease;
+    }
+    .option-btn.wrong::after {
+      content: "✕";
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: #E05246;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.14);
+    }
+
+    .option-btn.reveal-answer {
+      outline: 6px solid #FFD166;
+      animation: pulseGold 0.8s ease infinite;
+    }
+
+    @keyframes popCorrect {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      45% { transform: translateX(8px); }
+      70% { transform: translateX(-5px); }
+    }
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* ==================== RESULT SCREEN ==================== */
+    .result-hero {
+      text-align: center;
+      padding: 24px 20px;
+      background: linear-gradient(135deg, #FFF8E1 0%, #E8F9FF 100%);
+      border-color: #FFE099;
+    }
+
+    .result-stars {
+      font-size: 60px;
+      letter-spacing: 10px;
+      margin-bottom: 6px;
+    }
+
+    .result-title {
+      font-size: 32px;
+      font-weight: 900;
+      margin: 0 0 12px 0;
+    }
+
+    .new-sticker-banner {
+      display: none;
+      margin: 0 auto 14px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: #FFF1C2;
+      border: 2.5px solid #F7C948;
+      font-weight: 900;
+      color: #8C5600;
+      font-size: 18px;
+    }
+    .new-sticker-banner.show { display: inline-flex; align-items: center; gap: 8px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-box {
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 14px 10px;
+      border: 2px solid #EDF2F8;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .kpi-val.green { color: var(--success-dark); }
+    .kpi-val.orange { color: var(--primary-dark); }
+    .kpi-val.blue { color: var(--accent-blue-dark); }
+    .kpi-val.purple { color: var(--accent-purple-dark); }
+
+    .kpi-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Detail rows (Parent check) */
+    .section-title {
+      font-size: 16px;
+      font-weight: 900;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detail-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .detail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #F9FBFE;
+      border: 2px solid #EDF2F8;
+      flex-wrap: wrap;
+    }
+    .detail-row.is-wrong { background: #FFF5F5; border-color: #FFD1D1; }
+    .detail-eq { font-size: 18px; font-weight: 900; min-width: 140px; }
+    .detail-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .tag-ok { background: #E3F9EC; color: #1E874B; }
+    .tag-err { background: #FFE3E3; color: #C93636; }
+    .tag-hint { background: #EBF4FF; color: #2B65C2; }
+    .tag-time { background: #F1F4F9; color: #5D6A80; }
+
+    /* ==================== PARENT DASHBOARD ==================== */
+    .tab-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      min-height: 52px;
+      padding: 12px 22px;
+      border-radius: 16px;
+      border: 2.5px solid #E5ECF5;
+      background: #FFFFFF;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-purple); border-color: var(--accent-purple); color: #FFFFFF; }
+
+    .parent-panel { display: none; }
+    .parent-panel.active { display: block; }
+
+    .mastery-row { margin-bottom: 12px; }
+    .mastery-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+    .progress-rail { height: 14px; border-radius: 999px; background: #EDF2F8; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .advice-box {
+      background: #F4F1FF;
+      border: 2px solid #DDD3FF;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #46308F;
+      font-weight: 600;
+    }
+
+    .history-item {
+      border: 2px solid #EDF2F8;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #FAFCFF;
+      cursor: pointer;
+    }
+    .history-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .history-detail-drawer { display: none; margin-top: 12px; padding-top: 12px; border-top: 2px dashed #E5ECF5; }
+    .history-item.open .history-detail-drawer { display: block; }
+
+    .mistake-chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .mistake-card {
+      background: #FFF7F7;
+      border: 2px solid #FFD6D6;
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .mistake-eq { font-size: 20px; font-weight: 900; color: #B83232; }
+    .mistake-sub { font-size: 12px; color: #7D5252; font-weight: 700; margin-top: 4px; }
+
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-sub); font-weight: 700; font-size: 15px; }
+
+    /* Gentle Strong Feedback Overlay (Non-blocking) */
+    .feedback-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 180;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .feedback-overlay.show {
+      opacity: 1;
+    }
+
+    .feedback-card {
+      position: relative;
+      min-width: 280px;
+      max-width: 86vw;
+      padding: 24px 36px;
+      border-radius: 34px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(45, 53, 72, 0.22);
+      transform: scale(0.55);
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .feedback-overlay.show .feedback-card {
+      transform: scale(1);
+    }
+
+    .feedback-card.is-right {
+      background: linear-gradient(135deg, #FFFDF0 0%, #E7FBF0 55%, #DDF5FF 100%);
+      border: 5px solid #4CE08A;
+      animation: rightCelebrate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .feedback-card.is-wrong {
+      background: linear-gradient(135deg, #FFF8F0 0%, #FFECE2 100%);
+      border: 5px solid #FFB380;
+      animation: wrongGentleSway 0.6s ease;
+    }
+
+    .feedback-emoji-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .feedback-mark-badge {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.14);
+    }
+
+    .feedback-card.is-right .feedback-mark-badge {
+      background: linear-gradient(145deg, #54E692, #25B963);
+    }
+
+    .feedback-card.is-wrong .feedback-mark-badge {
+      background: linear-gradient(145deg, #FF9A7B, #F26457);
+    }
+
+    .feedback-svg {
+      width: 68px;
+      height: 68px;
+      overflow: visible;
+    }
+
+    .mark-path {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 12;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: drawMark 0.38s ease-out forwards;
+    }
+
+    .mark-path.second {
+      animation-delay: 0.14s;
+    }
+
+    @keyframes drawMark {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .feedback-card.is-right .feedback-emoji-row {
+      animation: bounceHappy 0.65s ease;
+    }
+
+    .feedback-card.is-wrong .feedback-emoji-row {
+      animation: gentleHug 0.7s ease;
+    }
+
+    .feedback-title {
+      font-size: 34px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .feedback-card.is-right .feedback-title {
+      color: #1B8A4B;
+    }
+
+    .feedback-card.is-wrong .feedback-title {
+      color: #C75B1A;
+    }
+
+    .feedback-sub {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #5C677D;
+    }
+
+    .feedback-sparkles {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      letter-spacing: 14px;
+      white-space: nowrap;
+    }
+
+    @keyframes rightCelebrate {
+      0% { transform: scale(0.45) rotate(-6deg); }
+      55% { transform: scale(1.08) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes wrongGentleSway {
+      0% { transform: scale(0.75) translateY(14px); }
+      35% { transform: scale(1.03) rotate(-3deg); }
+      65% { transform: scale(1) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes gentleHug {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.12) rotate(-8deg); }
+      65% { transform: scale(1.08) rotate(8deg); }
+    }
+
+    .question-card.flash-right {
+      border-color: #5CE092;
+      box-shadow: 0 0 0 6px rgba(76, 224, 138, 0.28);
+    }
+
+    .question-card.flash-wrong {
+      border-color: #FFB884;
+      box-shadow: 0 0 0 6px rgba(255, 179, 128, 0.28);
+    }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2D3548;
+      color: #FFFFFF;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.22s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(31, 41, 61, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 150;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal-box h3 { margin: 0 0 8px; font-size: 20px; }
+    .modal-box p { margin: 0 0 18px; color: var(--text-sub); font-size: 14px; font-weight: 600; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+    @media (max-width: 600px) {
+      .app-shell { padding: max(10px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom)); }
+      .brand-icon { width: 42px; height: 42px; font-size: 24px; border-radius: 14px; }
+      .brand-title { font-size: 20px; }
+      .icon-pill { min-width: 44px; height: 44px; padding: 0 12px; font-size: 18px; }
+      .icon-pill.parent-btn { font-size: 14px; padding: 0 12px; }
+      .star-counter { height: 44px; padding: 0 12px; font-size: 17px; }
+      .card { padding: 14px; border-radius: 22px; margin-bottom: 12px; }
+      .avatar-bar { padding: 12px 14px; gap: 10px; }
+      .avatar-big { width: 58px; height: 58px; font-size: 36px; border-radius: 18px; }
+      .avatar-picker { gap: 8px; }
+      .avatar-chip { width: 50px; height: 50px; font-size: 28px; border-radius: 15px; }
+      .level-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .level-card { padding: 12px 8px; border-radius: 18px; }
+      .level-card:last-child { grid-column: span 2; }
+      .level-icon { font-size: 34px; }
+      .level-name { font-size: 16px; }
+      .level-example { font-size: 15px; }
+      .choice-chip { min-width: 66px; height: 50px; padding: 0 14px; font-size: 18px; border-radius: 16px; }
+      .btn-3d { min-height: 56px; padding: 12px 22px; font-size: 20px; border-radius: 20px; }
+      .btn-start-huge { min-width: 0; width: 100%; height: 68px; font-size: 24px; border-radius: 22px; }
+      .hud-tag, .combo-badge { height: 44px; padding: 0 12px; font-size: 16px; }
+      .equation-box { padding: 12px 18px; gap: 10px; border-radius: 22px; }
+      .eq-num { font-size: clamp(36px, 10vw, 52px); }
+      .eq-op, .eq-eq { font-size: clamp(32px, 9vw, 46px); }
+      .eq-answer-slot { min-width: 68px; height: 60px; font-size: clamp(34px, 9.5vw, 48px); border-radius: 16px; }
+      .tool-btn { height: 50px; padding: 0 18px; font-size: 17px; }
+      .options-grid { gap: 12px; }
+      .option-btn { height: 92px; border-radius: 22px; font-size: 40px; }
+      .option-btn.correct::after, .option-btn.wrong::after { width: 30px; height: 30px; font-size: 18px; top: 8px; right: 10px; }
+      .count-stage { padding: 12px; }
+      .live-counter-pill { font-size: 16px; padding: 6px 14px; }
+      .live-counter-num { font-size: 17px !important; }
+      .replay-count-btn { height: 44px; padding: 0 14px; font-size: 15px; }
+      .ten-frame { grid-template-columns: repeat(5, 44px); gap: 5px; padding: 8px; }
+      .dot-cell { width: 44px; height: 44px; font-size: 26px; border-radius: 11px; }
+      .anim-rod { width: 22px; height: 56px; font-size: 11px; }
+      .anim-cube { width: 22px; height: 22px; font-size: 11px; }
+      .feedback-card { min-width: 240px; padding: 20px 26px; }
+      .feedback-mark-badge { width: 88px; height: 88px; }
+      .feedback-svg { width: 56px; height: 56px; }
+      .feedback-title { font-size: 28px; }
+      .tab-btn { min-height: 46px; padding: 10px 14px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor">
+    <div class="bg-blob b1"></div>
+    <div class="bg-blob b2"></div>
+    <div class="bg-blob b3"></div>
+    <div class="bg-blob b4"></div>
+  </div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand" onclick="goHome()">
+        <div class="brand-icon" id="brand-icon">🦕</div>
+        <div class="brand-title">数学大冒险</div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="star-counter"><span>⭐</span><span id="total-stars-display">0</span></div>
+        <button class="icon-pill active" id="btn-sound" onclick="toggleSound()" title="音效开关">🔊</button>
+        <button class="icon-pill active" id="btn-voice" onclick="toggleVoice()" title="语音读题开关">🗣️</button>
+        <button class="icon-pill parent-btn" onclick="openParentDashboard()">👨‍👩‍👧 家长</button>
+      </div>
+    </header>
+
+    <!-- ==================== HOME SCREEN ==================== -->
+    <main id="screen-home" class="screen active">
+      <div id="no-js-banner" style="background:#FFF3CD;border:2px solid #FFD166;color:#7A4F01;padding:12px 16px;border-radius:16px;font-size:15px;font-weight:800;margin-bottom:12px;line-height:1.5;">
+        ⚠️ 当前文件预览模式已禁用点击功能（微信 / 苹果自带文件预览不支持运行游戏）。请点右上角「···」选择<b>用浏览器打开</b>，或通过网页链接打开。
+      </div>
+      <!-- Companion Picker -->
+      <section class="card avatar-bar">
+        <div class="avatar-big" id="hero-avatar">🦕</div>
+        <div class="avatar-picker" id="avatar-picker"></div>
+      </section>
+
+      <!-- 5 Levels -->
+      <section class="card">
+        <div class="level-grid" id="level-grid"></div>
+      </section>
+
+      <!-- Op + Count + Start -->
+      <section class="card">
+        <div class="quick-row">
+          <div class="chip-group" id="op-group">
+            <button class="choice-chip selected" data-op="mix" onclick="selectOp('mix')">+ −</button>
+            <button class="choice-chip" data-op="add" onclick="selectOp('add')">+</button>
+            <button class="choice-chip" data-op="sub" onclick="selectOp('sub')">−</button>
+          </div>
+
+          <div class="chip-group" id="count-group">
+            <button class="choice-chip" data-count="5" onclick="selectCount(5)">5 题</button>
+            <button class="choice-chip selected" data-count="10" onclick="selectCount(10)">10 题</button>
+            <button class="choice-chip" data-count="15" onclick="selectCount(15)">15 题</button>
+            <button class="choice-chip" data-count="20" onclick="selectCount(20)">20 题</button>
+          </div>
+        </div>
+
+        <div class="start-cta-wrap">
+          <button class="btn-3d btn-orange btn-start-huge" onclick="startGame()">🚀 开始玩！</button>
+          <button class="btn-3d btn-purple" id="btn-home-mistakes" style="display:none; height:64px; font-size:20px;" onclick="startMistakePractice()">
+            🎯 错题 (<span id="home-mistake-count">0</span>)
+          </button>
+        </div>
+      </section>
+
+      <!-- Sticker Wall -->
+      <section class="card">
+        <div class="sticker-header">
+          <span>🏅 贴纸墙</span>
+          <span id="sticker-progress-text" style="color:var(--text-sub);">0 / 10</span>
+        </div>
+        <div class="sticker-strip" id="sticker-strip"></div>
+      </section>
+    </main>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <main id="screen-game" class="screen">
+      <div class="game-hud">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="icon-pill" onclick="confirmQuitGame()" title="回首页">🏠</button>
+          <div class="hud-tag" id="hud-level">🌱 Lv.1</div>
+          <div class="hud-tag" id="hud-progress">1 / 10</div>
+          <div class="hud-tag" id="hud-timer">⏱️ 00:00</div>
+        </div>
+        <div class="combo-badge" id="combo-badge">🔥 2 连击</div>
+      </div>
+
+      <!-- Adventure Track -->
+      <section class="card track-card">
+        <div class="track-bar-outer">
+          <div class="track-line"><div class="track-fill" id="track-fill"></div></div>
+          <div class="track-runner" id="track-runner">🦕</div>
+          <div class="track-goal">🎁</div>
+        </div>
+      </section>
+
+      <!-- Question Card -->
+      <section class="card question-card">
+        <div class="mascot-row">
+          <div class="game-mascot" id="game-mascot">🦕</div>
+          <div class="short-bubble" id="speech-bubble">算一算！</div>
+        </div>
+
+        <div class="equation-row">
+          <div class="equation-box">
+            <span class="eq-num" id="eq-a">8</span>
+            <span class="eq-op" id="eq-op">+</span>
+            <span class="eq-num" id="eq-b">5</span>
+            <span class="eq-eq">=</span>
+            <span class="eq-answer-slot" id="eq-slot">?</span>
+          </div>
+        </div>
+
+        <div class="tool-row">
+          <button class="tool-btn" onclick="speakCurrentQuestion()">🔊 读题</button>
+          <button class="tool-btn hint-btn" id="btn-hint" onclick="toggleHint()">💡 数一数</button>
+        </div>
+
+        <!-- Animated Counting Stage -->
+        <div class="count-stage" id="count-stage">
+          <div class="count-stage-top">
+            <div class="live-counter-pill">
+              <span id="live-counter-icon">🍎</span>
+              <span class="live-counter-num" id="live-counter-num">0</span>
+            </div>
+            <button class="replay-count-btn" onclick="replayCountAnimation()">▶️ 再数一遍</button>
+          </div>
+          <div class="count-arena" id="count-arena"></div>
+          <div id="make-ten-eq-wrap" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- 4 Big Choices -->
+        <div class="options-grid" id="options-grid"></div>
+      </section>
+    </main>
+
+    <!-- ==================== RESULT SCREEN ==================== -->
+    <main id="screen-result" class="screen">
+      <section class="card result-hero">
+        <div class="result-stars" id="res-stars">⭐⭐⭐</div>
+        <h2 class="result-title" id="res-title">太棒啦！</h2>
+        <div class="new-sticker-banner" id="new-sticker-banner"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-val green" id="res-accuracy">100%</div>
+            <div class="kpi-label">正确率</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val orange" id="res-correct">10 / 10</div>
+            <div class="kpi-label">一次答对</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val blue" id="res-time">45秒</div>
+            <div class="kpi-label">用时</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val purple" id="res-combo">5</div>
+            <div class="kpi-label">最高连击</div>
+          </div>
+        </div>
+
+        <div class="start-cta-wrap" style="margin-top:20px;">
+          <button class="btn-3d btn-orange" onclick="replayCurrent()">🔁 再玩一次</button>
+          <button class="btn-3d btn-purple" id="btn-retry-wrong" style="display:none;" onclick="retrySessionWrong()">🎯 练错题</button>
+          <button class="btn-3d btn-blue" onclick="openParentDashboard()">📊 家长检查</button>
+          <button class="btn-3d btn-soft" onclick="goHome()">🏠</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="section-title">📋 本轮答题明细（家长查看）</h3>
+        <div class="detail-list" id="res-detail-list"></div>
+      </section>
+    </main>
+
+    <!-- ==================== PARENT DASHBOARD ==================== -->
+    <main id="screen-parent" class="screen">
+      <div class="game-hud">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="icon-pill" onclick="goHome()">⬅️ 返回</button>
+          <h2 style="margin:0; font-size:20px; font-weight:900;">👨‍👩‍👧 家长检查与学习统计</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="icon-pill" style="font-size:14px;" onclick="copyParentReport()">📋 复制报告</button>
+          <button class="icon-pill" style="font-size:14px; color:#C93636; border-color:#FFD2D2;" onclick="openClearModal()">🗑️ 清空</button>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="kpi-grid" style="margin-top:0;">
+          <div class="kpi-box">
+            <div class="kpi-val blue" id="p-total-sessions">0</div>
+            <div class="kpi-label">累计轮次</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val orange" id="p-total-questions">0</div>
+            <div class="kpi-label">累计题数</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val green" id="p-overall-acc">--</div>
+            <div class="kpi-label">总正确率</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val purple" id="p-today-count">0 题</div>
+            <div class="kpi-label">今日题数</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="overview" onclick="switchParentTab('overview')">📈 能力分析</button>
+        <button class="tab-btn" data-tab="history" onclick="switchParentTab('history')">🕒 历史记录</button>
+        <button class="tab-btn" data-tab="mistakes" onclick="switchParentTab('mistakes')">📌 错题本</button>
+      </div>
+
+      <section class="card parent-panel active" id="panel-overview">
+        <h3 class="section-title">🧠 题型掌握度</h3>
+        <div id="mastery-by-type"></div>
+
+        <h3 class="section-title" style="margin-top:20px;">🎚️ 各难度掌握度</h3>
+        <div id="mastery-by-level"></div>
+
+        <h3 class="section-title" style="margin-top:20px;">💬 给家长的建议</h3>
+        <div class="advice-box" id="parent-advice">暂无练习数据，先让小朋友玩一轮吧！</div>
+      </section>
+
+      <section class="card parent-panel" id="panel-history">
+        <h3 class="section-title">🕒 历史记录（点击展开每题详情）</h3>
+        <div id="history-list"></div>
+      </section>
+
+      <section class="card parent-panel" id="panel-mistakes">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3 class="section-title" style="margin:0;">📌 历史错题本</h3>
+          <button class="btn-3d btn-purple" id="btn-parent-practice-mistakes" style="font-size:15px; padding:10px 18px;" onclick="startMistakePractice()">
+            🎯 重练这些错题
+          </button>
+        </div>
+        <div id="mistake-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Clear confirm modal -->
+  <div class="modal-backdrop" id="clear-modal">
+    <div class="modal-box">
+      <h3>⚠️ 清空所有记录？</h3>
+      <p>会清除全部历史统计、错题本和已获得的贴纸，无法恢复。</p>
+      <div class="modal-actions">
+        <button class="btn-3d btn-soft" onclick="closeClearModal()">取消</button>
+        <button class="btn-3d btn-orange" style="background:#EF5350; box-shadow:0 5px 0 #C62828; font-size:18px; padding:12px 22px;" onclick="confirmClearData()">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gentle Strong Feedback Overlay -->
+  <div class="feedback-overlay" id="feedback-overlay" aria-live="polite">
+    <div class="feedback-card" id="feedback-card">
+      <div class="feedback-sparkles" id="feedback-sparkles">✨ ⭐ ✨</div>
+      <div class="feedback-emoji-row" id="feedback-emoji-row">🦕 🌟</div>
+      <div class="feedback-title" id="feedback-title">太棒啦！</div>
+      <div class="feedback-sub" id="feedback-sub"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ============================================================
+       CONFIG & STATE (100% OFFLINE SELF-CONTAINED)
+    ============================================================ */
+    const STORAGE_KEY = 'kids_math_adventure_v2';
+
+    const AVATARS = ['🦕', '🐼', '🐰', '🦁', '🐱', '🚀'];
+
+    const LEVELS = [
+      { id: 1, badge: 'Lv.1', icon: '🌱', name: '10以内', example: '3 + 5', fullName: '10以内加减' },
+      { id: 2, badge: 'Lv.2', icon: '🍀', name: '20基础', example: '12 + 5', fullName: '20以内不进退位' },
+      { id: 3, badge: 'Lv.3', icon: '🌻', name: '20进退', example: '8 + 7', fullName: '20以内进退位' },
+      { id: 4, badge: 'Lv.4', icon: '🌳', name: '100基础', example: '42 + 25', fullName: '100以内基础' },
+      { id: 5, badge: 'Lv.5', icon: '👑', name: '100闯关', example: '38 + 27', fullName: '100以内全混合' }
+    ];
+
+    const STICKERS = [
+      { need: 3, emoji: '🌈' },
+      { need: 6, emoji: '🦋' },
+      { need: 10, emoji: '🦄' },
+      { need: 15, emoji: '🎈' },
+      { need: 21, emoji: '🍓' },
+      { need: 28, emoji: '🐬' },
+      { need: 36, emoji: '🎠' },
+      { need: 45, emoji: '🛸' },
+      { need: 60, emoji: '🏆' },
+      { need: 80, emoji: '👑' }
+    ];
+
+    const SHORT_PRAISE = ['Good job!', 'Awesome!', 'Great!', 'Super!', 'Bravo!'];
+    const VOICE_PRAISE = ['Good job!', 'Awesome!', 'Great!', 'Super!', 'Bravo!', 'Yes!'];
+    const SHORT_TRY = ['Oops! Try again!', 'Almost!', 'Nice try!'];
+    const VOICE_WRONG_1 = ['Oops, try again!', 'Almost, try again!', 'Nice try!'];
+
+    let store = loadStore();
+    let settings = {
+      level: store.lastLevel || 1,
+      opMode: store.lastOpMode || 'mix',
+      count: store.lastCount || 10,
+      avatar: store.avatar || '🦕',
+      soundOn: store.soundOn !== undefined ? store.soundOn : true,
+      voiceOn: store.voiceOn !== undefined ? store.voiceOn : true
+    };
+
+    let game = null;
+    let timerInterval = null;
+    let countAnimTimers = [];
+
+    function defaultStore() {
+      return {
+        totalStars: 0,
+        avatar: '🦕',
+        soundOn: true,
+        voiceOn: true,
+        lastLevel: 1,
+        lastOpMode: 'mix',
+        lastCount: 10,
+        sessions: [],
+        mistakes: {}
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kids_math_adventure_v1');
+        if (!raw) return defaultStore();
+        return Object.assign(defaultStore(), JSON.parse(raw));
+      } catch (e) {
+        return defaultStore();
+      }
+    }
+
+    function saveStore() {
+      store.avatar = settings.avatar;
+      store.soundOn = settings.soundOn;
+      store.voiceOn = settings.voiceOn;
+      store.lastLevel = settings.level;
+      store.lastOpMode = settings.opMode;
+      store.lastCount = settings.count;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+
+    /* ============================================================
+       OFFLINE WEB AUDIO ENGINE (IPAD SAFARI UNLOCK READY)
+    ============================================================ */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      // iOS/iPadOS Safari can enter 'suspended' or 'interrupted' after background/TTS
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // Unlock audio & speech on first user gesture for iPad Safari
+    let safariUnlocked = false;
+    function unlockSafariMedia() {
+      getAudioCtx();
+      if (!safariUnlocked) {
+        safariUnlocked = true;
+        if (typeof window.speechSynthesis !== 'undefined') {
+          try {
+            const silent = new SpeechSynthesisUtterance('');
+            silent.volume = 0;
+            window.speechSynthesis.speak(silent);
+          } catch (e) {}
+        }
+      }
+    }
+    document.addEventListener('touchstart', unlockSafariMedia, { passive: true });
+    document.addEventListener('click', unlockSafariMedia, { passive: true });
+
+    function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+      if (!settings.soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playClickSound() { playTone(520, 0.06, 'triangle', 0.1); }
+    function playPopCountSound(step = 1) {
+      // Cute ascending xylophone pop as each item is counted
+      const scale = [523, 587, 659, 698, 784, 880, 988, 1046];
+      const f = scale[(step - 1) % scale.length];
+      playTone(f, 0.09, 'sine', 0.13);
+    }
+    function playCrossSound() { playTone(340, 0.08, 'triangle', 0.1); }
+    function playTenDing() {
+      playTone(784, 0.12, 'triangle', 0.16, 0);
+      playTone(1046, 0.2, 'triangle', 0.18, 0.09);
+    }
+    function playCorrectSound(combo = 1) {
+      const boost = Math.min(combo - 1, 5) * 30;
+      playTone(523 + boost, 0.14, 'triangle', 0.16, 0);
+      playTone(659 + boost, 0.15, 'triangle', 0.16, 0.09);
+      playTone(784 + boost, 0.16, 'triangle', 0.17, 0.18);
+      playTone(1046 + boost, 0.28, 'sine', 0.18, 0.27);
+    }
+    function playWrongSound() {
+      // Soft, warm marimba-like double tone (never harsh for kids)
+      playTone(330, 0.16, 'sine', 0.14, 0);
+      playTone(262, 0.26, 'sine', 0.13, 0.14);
+    }
+    function playWinSound() {
+      [523, 659, 784, 1046].forEach((n, i) => playTone(n, 0.2, 'triangle', 0.17, i * 0.1));
+    }
+
+    /* ============================================================
+       OFFLINE SAFE GENTLE BILINGUAL SPEECH (ZH QUESTIONS + EN FEEDBACK)
+    ============================================================ */
+    let cachedEnVoice = null;
+    let cachedZhVoice = null;
+
+    function pickVoiceByLang(lang) {
+      if (typeof window.speechSynthesis === 'undefined') return null;
+      const isZh = lang.toLowerCase().startsWith('zh');
+      if (isZh && cachedZhVoice) return cachedZhVoice;
+      if (!isZh && cachedEnVoice) return cachedEnVoice;
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const allLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(isZh ? 'zh' : 'en'));
+      if (allLang.length === 0) return null;
+      // Prefer offline local voices so Pad works without internet
+      const localList = allLang.filter(v => v.localService);
+      const list = localList.length > 0 ? localList : allLang;
+
+      const preferred = isZh
+        ? ['tingting', 'ting-ting', 'meijia', 'sinji', 'xiaoxiao', 'yaoyao', 'google 普通话']
+        : ['samantha', 'karen', 'tessa', 'moira', 'victoria', 'ava', 'allison', 'google us english'];
+
+      for (const kw of preferred) {
+        const hit = list.find(v => (v.name || '').toLowerCase().includes(kw));
+        if (hit) {
+          if (isZh) cachedZhVoice = hit; else cachedEnVoice = hit;
+          return hit;
+        }
+      }
+      if (isZh) cachedZhVoice = list[0]; else cachedEnVoice = list[0];
+      return list[0];
+    }
+
+    if (typeof window.speechSynthesis !== 'undefined' && window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => { cachedEnVoice = null; cachedZhVoice = null; };
+    }
+
+    let speakDelayTimer = null;
+    function speakText(text, lang = 'en-US') {
+      if (!settings.voiceOn || typeof window.speechSynthesis === 'undefined') return;
+      try {
+        clearTimeout(speakDelayTimer);
+        window.speechSynthesis.cancel();
+        // Brief delay avoids iOS/iPadOS Safari dropping speech right after cancel()
+        speakDelayTimer = setTimeout(() => {
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            const utter = new SpeechSynthesisUtterance(text);
+            const voice = pickVoiceByLang(lang);
+            if (voice) utter.voice = voice;
+            utter.lang = lang;
+            utter.rate = lang.startsWith('zh') ? 0.95 : 0.94;
+            utter.pitch = 1.1;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }, 40);
+      } catch (e) {}
+    }
+
+    function speakCurrentQuestion() {
+      if (!game) return;
+      const q = game.questions[game.index];
+      if (!q) return;
+      speakText(`${q.a} ${q.op === '+' ? '加' : '减'} ${q.b}，等于几？`, 'zh-CN');
+    }
+
+    /* ============================================================
+       LIGHTWEIGHT CONFETTI (60FPS ON PAD)
+    ============================================================ */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let particles = [];
+    let confettiAnimId = null;
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 28, originY = 0.45) {
+      const colors = ['#FF8A3D', '#4ECDC4', '#FFD166', '#FF6B9D', '#4D96FF', '#9B72FF', '#38C976'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth * (0.25 + Math.random() * 0.5),
+          y: window.innerHeight * originY,
+          vx: (Math.random() - 0.5) * 13,
+          vy: -Math.random() * 10 - 4,
+          size: 7 + Math.random() * 6,
+          color: colors[i % colors.length],
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles = particles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 30);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.36;
+        p.rot += p.vrot;
+        p.life -= 0.016;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cCtx.restore();
+      }
+      if (particles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /* ============================================================
+       QUESTION GENERATOR (5 LEVELS)
+    ============================================================ */
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function isCarryOrBorrow(a, b, op) { return op === '+' ? ((a % 10) + (b % 10) >= 10) : ((a % 10) < (b % 10)); }
+    function pickOp(mode) { return mode === 'add' ? '+' : mode === 'sub' ? '-' : (Math.random() < 0.5 ? '+' : '-'); }
+
+    function generateOneQuestion(level, opMode) {
+      let a = 2, b = 3, op = '+', ans = 5, tries = 0;
+      while (tries++ < 120) {
+        op = pickOp(opMode);
+        if (level === 1) {
+          if (op === '+') { a = randInt(1, 9); b = randInt(1, 10 - a); ans = a + b; }
+          else { a = randInt(2, 10); b = randInt(1, a - 1); ans = a - b; }
+          break;
+        }
+        if (level === 2) {
+          if (op === '+') {
+            a = randInt(10, 18);
+            const maxB = Math.min(9 - (a % 10), 20 - a);
+            if (maxB < 1) continue;
+            b = randInt(1, maxB);
+            if (Math.random() < 0.35) [a, b] = [b, a];
+            ans = a + b; break;
+          } else {
+            a = randInt(11, 19);
+            const maxB = a % 10;
+            if (maxB < 1) continue;
+            b = randInt(1, maxB); ans = a - b; break;
+          }
+        }
+        if (level === 3) {
+          const force = Math.random() < 0.78;
+          if (op === '+') {
+            if (force) { a = randInt(2, 9); b = randInt(11 - a, 9); ans = a + b; if (ans >= 11 && ans <= 20) break; }
+            else { a = randInt(10, 17); b = randInt(1, 20 - a); ans = a + b; break; }
+          } else {
+            if (force) { a = randInt(11, 18); b = randInt((a % 10) + 1, 9); ans = a - b; if (ans >= 1 && ans <= 9) break; }
+            else { a = randInt(11, 20); b = randInt(1, a - 1); ans = a - b; break; }
+          }
+        }
+        if (level === 4) {
+          if (Math.random() < 0.3) {
+            if (op === '+') { a = randInt(1, 8) * 10; b = randInt(1, (100 - a) / 10) * 10; ans = a + b; if (ans <= 100) break; }
+            else { a = randInt(2, 9) * 10; b = randInt(1, (a / 10) - 1) * 10; ans = a - b; break; }
+          } else {
+            if (op === '+') {
+              const a1 = randInt(1, 8), a0 = randInt(0, 8), b1 = randInt(0, 9 - a1), b0 = randInt(0, 9 - a0);
+              a = a1 * 10 + a0; b = b1 * 10 + b0;
+              if (b === 0) continue;
+              ans = a + b; if (ans >= 20 && ans <= 99) break;
+            } else {
+              const a1 = randInt(2, 9), a0 = randInt(1, 9), b1 = randInt(0, a1 - 1), b0 = randInt(0, a0);
+              a = a1 * 10 + a0; b = b1 * 10 + b0;
+              if (b === 0 || b === a) continue;
+              ans = a - b; break;
+            }
+          }
+        }
+        if (level === 5) {
+          const force = Math.random() < 0.72;
+          if (op === '+') {
+            a = randInt(12, 85); b = randInt(6, 99 - a); ans = a + b;
+            if (ans > 100) continue;
+            if (!force || isCarryOrBorrow(a, b, '+')) break;
+          } else {
+            a = randInt(21, 99); b = randInt(6, a - 5); ans = a - b;
+            if (ans < 1) continue;
+            if (!force || isCarryOrBorrow(a, b, '-')) break;
+          }
+        }
+      }
+      return { a, b, op, answer: ans, level, carry: isCarryOrBorrow(a, b, op), options: generateOptions(ans, level) };
+    }
+
+    function generateOptions(answer, level) {
+      const maxBound = level === 1 ? 12 : (level <= 3 ? 22 : 100);
+      const set = new Set([answer]);
+      const deltas = level <= 3 ? [-1, 1, -2, 2, -3, 3, -10, 10] : [-1, 1, -2, 2, -10, 10, -9, 9, -11, 11];
+      for (let i = deltas.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deltas[i], deltas[j]] = [deltas[j], deltas[i]];
+      }
+      for (const d of deltas) {
+        if (set.size >= 4) break;
+        const v = answer + d;
+        if (v >= 0 && v <= maxBound && v !== answer) set.add(v);
+      }
+      while (set.size < 4) set.add(randInt(0, maxBound));
+      const arr = Array.from(set);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildQuestionSet(level, opMode, count) {
+      const list = [], seen = new Set();
+      let guard = 0;
+      while (list.length < count && guard++ < count * 25) {
+        const q = generateOneQuestion(level, opMode);
+        const key = `${q.a}${q.op}${q.b}`;
+        if (!seen.has(key) || guard > count * 15) { seen.add(key); list.push(q); }
+      }
+      return list;
+    }
+
+    /* ============================================================
+       ANIMATED COUNTING HELPER ("帮我数一数")
+    ============================================================ */
+    function clearCountTimers() {
+      countAnimTimers.forEach(t => clearTimeout(t));
+      countAnimTimers = [];
+    }
+
+    function setHintStatus(text, icon = '💡') {
+      const numEl = document.getElementById('live-counter-num');
+      document.getElementById('live-counter-icon').textContent = icon;
+      numEl.textContent = text;
+      numEl.style.fontSize = '21px';
+      numEl.classList.remove('bump');
+      void numEl.offsetWidth;
+      numEl.classList.add('bump');
+      const t = setTimeout(() => numEl.classList.remove('bump'), 160);
+      countAnimTimers.push(t);
+    }
+
+    function toggleHint() {
+      if (!game) return;
+      playClickSound();
+      const stage = document.getElementById('count-stage');
+      if (stage.classList.contains('show')) {
+        clearCountTimers();
+        stage.classList.remove('show');
+      } else {
+        game.usedHintThisQ = true;
+        stage.classList.add('show');
+        runCountAnimation(game.questions[game.index]);
+      }
+    }
+
+    function replayCountAnimation() {
+      if (!game) return;
+      playClickSound();
+      runCountAnimation(game.questions[game.index]);
+    }
+
+    function runCountAnimation(q) {
+      clearCountTimers();
+      const arena = document.getElementById('count-arena');
+      const eqWrap = document.getElementById('make-ten-eq-wrap');
+      eqWrap.innerHTML = '';
+
+      // Mode A: Small numbers (<= 20) -> Interactive Ten-Frames (NO answer revealed!)
+      if (q.a <= 20 && q.b <= 20 && (q.op === '-' || q.a + q.b <= 20)) {
+        runAppleTenFrameAnim(q, arena, eqWrap);
+      } else {
+        // Mode B: Big numbers (21 ~ 100) -> Animated Ten-Rods (10) & One-Cubes (1) (NO answer revealed!)
+        runBlocksAnim(q, arena, eqWrap);
+      }
+    }
+
+    function runAppleTenFrameAnim(q, arena, eqWrap) {
+      const totalSlots = q.op === '+' ? (q.a + q.b > 10 ? 20 : 10) : (q.a > 10 ? 20 : 10);
+      const frameCount = totalSlots / 10;
+
+      let html = '';
+      for (let f = 0; f < frameCount; f++) {
+        html += `<div class="ten-frame" id="tf-${f}"><span class="ten-tag">满 10 啦</span>`;
+        for (let c = 0; c < 10; c++) {
+          const idx = f * 10 + c;
+          html += `<div class="dot-cell" id="cell-${idx}" onclick="tapAppleCell(${idx})">
+            <span class="count-item" id="item-${idx}"></span>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+      arena.innerHTML = html;
+
+      let delay = 220;
+      const stepMs = 460;
+
+      if (q.op === '+') {
+        const total = q.a + q.b;
+        setHintStatus(`先摆 ${q.a} 个 🍎`, '🍎');
+
+        for (let i = 0; i < total; i++) {
+          const isFirstPart = i < q.a;
+          const emoji = isFirstPart ? '🍎' : '🍏';
+          const pos = i + 1;
+          const t = setTimeout(() => {
+            const item = document.getElementById(`item-${i}`);
+            if (!item) return;
+            item.textContent = emoji;
+            item.classList.add('visible', 'pulse');
+
+            if (i === q.a) {
+              setHintStatus(`再加 ${q.b} 个 🍏`, '🍏');
+            }
+
+            if (pos === 10) {
+              const tf0 = document.getElementById('tf-0');
+              if (tf0) tf0.classList.add('full-ten');
+              playTenDing();
+            } else {
+              playPopCountSound(isFirstPart ? pos : (i - q.a + 1));
+            }
+
+            if (pos === total) {
+              setHintStatus('一共几个？自己数一数 👆', '🤔');
+              if (q.a < 10 && q.b < 10 && total > 10) {
+                eqWrap.innerHTML = `<div class="make-ten-eq">左边凑成 10，右边数一数！</div>`;
+              } else {
+                eqWrap.innerHTML = `<div class="make-ten-eq">点苹果可以一个个跟着数哦 👆</div>`;
+              }
+            }
+          }, delay);
+          countAnimTimers.push(t);
+          if (pos === 10) delay += 720;
+          else if (isFirstPart && i === q.a - 1) delay += 820;
+          else delay += stepMs;
+        }
+      } else {
+        // Subtraction: show q.a apples, cross off q.b one by one (only count how many crossed off, NEVER show remaining!)
+        setHintStatus(`原来有 ${q.a} 个 🍎`, '🍎');
+        const appearStep = 170;
+        for (let i = 0; i < q.a; i++) {
+          const item = document.getElementById(`item-${i}`);
+          item.textContent = '🍎';
+          const t = setTimeout(() => {
+            item.classList.add('visible');
+            if (i + 1 === 10) {
+              const tf0 = document.getElementById('tf-0');
+              if (tf0) tf0.classList.add('full-ten');
+            }
+          }, 180 + appearStep * i);
+          countAnimTimers.push(t);
+        }
+
+        const crossStep = 540;
+        const crossStart = 180 + appearStep * q.a + 820;
+        for (let k = 0; k < q.b; k++) {
+          const idx = q.a - 1 - k;
+          const removedSoFar = k + 1;
+          const t = setTimeout(() => {
+            const item = document.getElementById(`item-${idx}`);
+            if (!item) return;
+            item.classList.add('crossed');
+            playCrossSound();
+            setHintStatus(`拿走 ${removedSoFar} / ${q.b}`, '✂️');
+            if (idx < 10) {
+              const tf0 = document.getElementById('tf-0');
+              if (tf0) tf0.classList.remove('full-ten');
+            }
+            if (removedSoFar === q.b) {
+              const tEnd = setTimeout(() => {
+                setHintStatus('还剩几个？自己数一数 👆', '🤔');
+                eqWrap.innerHTML = `<div class="make-ten-eq">点没划掉的苹果数一数吧 👆</div>`;
+              }, 550);
+              countAnimTimers.push(tEnd);
+            }
+          }, crossStart + k * crossStep);
+          countAnimTimers.push(t);
+        }
+      }
+    }
+
+    function tapAppleCell(idx) {
+      const item = document.getElementById(`item-${idx}`);
+      const cell = document.getElementById(`cell-${idx}`);
+      if (!item || !item.textContent || item.classList.contains('crossed')) return;
+      item.classList.remove('tapped');
+      void item.offsetWidth;
+      item.classList.add('tapped');
+      if (cell) {
+        const isMarked = cell.style.borderColor === 'rgb(255, 138, 61)';
+        cell.style.borderColor = isMarked ? '' : '#FF8A3D';
+        cell.style.background = isMarked ? '' : '#FFF6E8';
+      }
+      playPopCountSound(idx + 1);
+    }
+
+    function runBlocksAnim(q, arena, eqWrap) {
+      const aTens = Math.floor(q.a / 10), aOnes = q.a % 10;
+      const bTens = Math.floor(q.b / 10), bOnes = q.b % 10;
+
+      if (q.op === '+') {
+        let htmlA = '';
+        for (let i = 0; i < aTens; i++) htmlA += `<div class="anim-rod" id="rod-a-${i}">10</div>`;
+        for (let i = 0; i < aOnes; i++) htmlA += `<div class="anim-cube" id="cube-a-${i}">1</div>`;
+
+        let htmlB = '';
+        for (let i = 0; i < bTens; i++) htmlB += `<div class="anim-rod green-rod" id="rod-b-${i}">10</div>`;
+        for (let i = 0; i < bOnes; i++) htmlB += `<div class="anim-cube blue-cube" id="cube-b-${i}">1</div>`;
+
+        arena.innerHTML = `
+          <div class="block-box">${htmlA || '0'}</div>
+          <div class="arena-op-sign">+</div>
+          <div class="block-box">${htmlB || '0'}</div>
+        `;
+
+        setHintStatus('先看十位长条 10', '🧱');
+        let delay = 220;
+
+        const seq = [];
+        for (let i = 0; i < aTens; i++) seq.push({ id: `rod-a-${i}`, kind: 'ten' });
+        for (let i = 0; i < bTens; i++) seq.push({ id: `rod-b-${i}`, kind: 'ten' });
+        for (let i = 0; i < aOnes; i++) seq.push({ id: `cube-a-${i}`, kind: 'one' });
+        for (let i = 0; i < bOnes; i++) seq.push({ id: `cube-b-${i}`, kind: 'one' });
+
+        seq.forEach((step, idx) => {
+          const t = setTimeout(() => {
+            const el = document.getElementById(step.id);
+            if (!el) return;
+            el.classList.add('visible');
+            if (step.kind === 'ten') {
+              playTenDing();
+            } else {
+              if (idx > 0 && seq[idx - 1].kind === 'ten') setHintStatus('再看个位小方块 1', '🧩');
+              playPopCountSound(idx + 1);
+            }
+            if (idx === seq.length - 1) {
+              setHintStatus('几个十？几个一？自己算算 👆', '🤔');
+              eqWrap.innerHTML = `<div class="make-ten-eq">十位：${aTens} + ${bTens} &nbsp;&nbsp;|&nbsp;&nbsp; 个位：${aOnes} + ${bOnes}</div>`;
+            }
+          }, delay);
+          countAnimTimers.push(t);
+          const nextStep = seq[idx + 1];
+          if (step.kind === 'ten' && nextStep && nextStep.kind === 'one') delay += 720;
+          else delay += step.kind === 'ten' ? 500 : 340;
+        });
+      } else {
+        // Subtraction with rods & cubes: demonstrate borrowing if needed, cross off b, NEVER show result!
+        const needBorrow = aOnes < bOnes;
+        const displayTens = needBorrow ? aTens - 1 : aTens;
+        const displayOnes = needBorrow ? aOnes + 10 : aOnes;
+
+        let htmlA = '';
+        for (let i = 0; i < displayTens; i++) htmlA += `<div class="anim-rod" id="srod-${i}">10</div>`;
+        for (let i = 0; i < displayOnes; i++) htmlA += `<div class="anim-cube ${i >= aOnes ? 'blue-cube' : ''}" id="scube-${i}">1</div>`;
+
+        arena.innerHTML = `<div class="block-box" style="max-width:580px;">${htmlA}</div>`;
+        setHintStatus(needBorrow ? `一共 ${q.a}（借 1 个十变 10 个一）` : `原来有 ${q.a}`, '🧱');
+
+        let delay = 200;
+        for (let i = 0; i < displayTens; i++) {
+          const t = setTimeout(() => {
+            const el = document.getElementById(`srod-${i}`);
+            if (el) el.classList.add('visible');
+          }, delay);
+          countAnimTimers.push(t);
+          delay += 200;
+        }
+        for (let i = 0; i < displayOnes; i++) {
+          const t = setTimeout(() => {
+            const el = document.getElementById(`scube-${i}`);
+            if (el) el.classList.add('visible');
+          }, delay);
+          countAnimTimers.push(t);
+          delay += 120;
+        }
+
+        delay += 800;
+        for (let i = 0; i < bTens; i++) {
+          const idx = displayTens - 1 - i;
+          const t = setTimeout(() => {
+            const el = document.getElementById(`srod-${idx}`);
+            if (el) el.classList.add('crossed');
+            setHintStatus(`拿走 ${i + 1} 个十`, '✂️');
+            playCrossSound();
+          }, delay);
+          countAnimTimers.push(t);
+          delay += 540;
+        }
+        for (let i = 0; i < bOnes; i++) {
+          const idx = displayOnes - 1 - i;
+          const t = setTimeout(() => {
+            const el = document.getElementById(`scube-${idx}`);
+            if (el) el.classList.add('crossed');
+            setHintStatus(`拿走 ${i + 1} 个一`, '✂️');
+            playCrossSound();
+          }, delay);
+          countAnimTimers.push(t);
+          delay += 420;
+        }
+
+        const tFinish = setTimeout(() => {
+          setHintStatus('剩几个十、几个一？自己数一数 👆', '🤔');
+          eqWrap.innerHTML = needBorrow
+            ? `<div class="make-ten-eq">数一数没划掉的长条(10)和小方块(1)吧！</div>`
+            : `<div class="make-ten-eq">十位：${aTens} − ${bTens} &nbsp;&nbsp;|&nbsp;&nbsp; 个位：${aOnes} − ${bOnes}</div>`;
+        }, delay + 200);
+        countAnimTimers.push(tFinish);
+      }
+    }
+
+    /* ============================================================
+       HOME RENDER
+    ============================================================ */
+    function renderHome() {
+      const noJs = document.getElementById('no-js-banner');
+      if (noJs) noJs.style.display = 'none';
+      document.getElementById('total-stars-display').textContent = store.totalStars;
+      document.getElementById('hero-avatar').textContent = settings.avatar;
+      document.getElementById('brand-icon').textContent = settings.avatar;
+
+      const sBtn = document.getElementById('btn-sound');
+      sBtn.textContent = settings.soundOn ? '🔊' : '🔇';
+      sBtn.classList.toggle('active', settings.soundOn);
+
+      const vBtn = document.getElementById('btn-voice');
+      vBtn.textContent = settings.voiceOn ? '🗣️' : '🤫';
+      vBtn.classList.toggle('active', settings.voiceOn);
+
+      document.getElementById('avatar-picker').innerHTML = AVATARS.map(av => `
+        <button class="avatar-chip ${av === settings.avatar ? 'selected' : ''}" onclick="selectAvatar('${av}')">${av}</button>
+      `).join('');
+
+      const bestByLevel = {};
+      for (const s of store.sessions) {
+        if (!s.isMistakeMode && s.level) bestByLevel[s.level] = Math.max(bestByLevel[s.level] || 0, s.stars || 0);
+      }
+
+      document.getElementById('level-grid').innerHTML = LEVELS.map(lv => {
+        const best = bestByLevel[lv.id] || 0;
+        return `
+          <button type="button" class="level-card ${settings.level === lv.id ? 'selected' : ''}" onclick="selectLevel(${lv.id})">
+            <div class="level-badge">${lv.badge}</div>
+            <div class="level-icon">${lv.icon}</div>
+            <div class="level-name">${lv.name}</div>
+            <div class="level-example">${lv.example}</div>
+            <div class="level-stars-mini">${'⭐'.repeat(best)}${'☆'.repeat(3 - best)}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('#op-group .choice-chip').forEach(b => b.classList.toggle('selected', b.dataset.op === settings.opMode));
+      document.querySelectorAll('#count-group .choice-chip').forEach(b => b.classList.toggle('selected', Number(b.dataset.count) === settings.count));
+
+      const mCnt = Object.keys(store.mistakes).length;
+      const mBtn = document.getElementById('btn-home-mistakes');
+      if (mCnt > 0) {
+        mBtn.style.display = 'inline-flex';
+        document.getElementById('home-mistake-count').textContent = mCnt;
+      } else {
+        mBtn.style.display = 'none';
+      }
+
+      let unlocked = 0;
+      document.getElementById('sticker-strip').innerHTML = STICKERS.map(st => {
+        const ok = store.totalStars >= st.need;
+        if (ok) unlocked++;
+        return `<div class="sticker-slot ${ok ? 'unlocked' : 'locked'}"><span>${st.emoji}</span>${ok ? '' : `<span class="sticker-need">${st.need}⭐</span>`}</div>`;
+      }).join('');
+      document.getElementById('sticker-progress-text').textContent = `${unlocked} / ${STICKERS.length}`;
+    }
+
+    function selectAvatar(emoji) { playClickSound(); settings.avatar = emoji; saveStore(); renderHome(); }
+    function selectLevel(id) { playClickSound(); settings.level = id; saveStore(); renderHome(); }
+    function selectOp(op) { playClickSound(); settings.opMode = op; saveStore(); renderHome(); }
+    function selectCount(cnt) { playClickSound(); settings.count = cnt; saveStore(); renderHome(); }
+    function toggleSound() { settings.soundOn = !settings.soundOn; saveStore(); if (settings.soundOn) playClickSound(); renderHome(); }
+    function toggleVoice() { settings.voiceOn = !settings.voiceOn; saveStore(); playClickSound(); if (settings.voiceOn) speakText('Hello!'); renderHome(); }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function goHome() {
+      stopTimer();
+      clearCountTimers();
+      hideGentleFeedback();
+      if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
+      game = null;
+      renderHome();
+      showScreen('screen-home');
+    }
+
+    /* ============================================================
+       GAMEPLAY FLOW
+    ============================================================ */
+    function startGame(customQuestions = null, isMistakeMode = false) {
+      playClickSound();
+      const questions = customQuestions
+        ? customQuestions.map(q => ({
+            a: q.a, b: q.b, op: q.op, answer: q.answer,
+            level: q.level || settings.level,
+            carry: q.carry !== undefined ? q.carry : isCarryOrBorrow(q.a, q.b, q.op),
+            options: generateOptions(q.answer, q.level || settings.level)
+          }))
+        : buildQuestionSet(settings.level, settings.opMode, settings.count);
+
+      if (questions.length === 0) { showToast('没有可练习的题目'); return; }
+
+      game = {
+        level: settings.level,
+        opMode: settings.opMode,
+        isMistakeMode,
+        questions,
+        index: 0,
+        startTime: Date.now(),
+        questionStartTime: Date.now(),
+        combo: 0,
+        maxCombo: 0,
+        wrongAttemptsThisQ: 0,
+        wrongChoicesThisQ: [],
+        usedHintThisQ: false,
+        locked: false,
+        records: []
+      };
+
+      document.getElementById('track-runner').textContent = settings.avatar;
+      document.getElementById('game-mascot').textContent = settings.avatar;
+      const lv = LEVELS.find(l => l.id === settings.level);
+      document.getElementById('hud-level').textContent = isMistakeMode ? '🎯 错题' : `${lv.icon} ${lv.badge}`;
+
+      showScreen('screen-game');
+      startTimer();
+      renderCurrentQuestion();
+    }
+
+    function startMistakePractice() {
+      const items = Object.values(store.mistakes).sort((x, y) => y.count - x.count).slice(0, 12);
+      if (items.length === 0) { showToast('没有错题啦！'); return; }
+      startGame(items, true);
+    }
+
+    function replayCurrent() { startGame(); }
+    function retrySessionWrong() { if (window._lastWrongItems && window._lastWrongItems.length) startGame(window._lastWrongItems, true); }
+    function confirmQuitGame() { playClickSound(); goHome(); }
+
+    function startTimer() {
+      stopTimer();
+      const el = document.getElementById('hud-timer');
+      el.textContent = '⏱️ 00:00';
+      timerInterval = setInterval(() => {
+        if (!game) return;
+        const sec = Math.floor((Date.now() - game.startTime) / 1000);
+        el.textContent = `⏱️ ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      }, 500);
+    }
+    function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+    function renderCurrentQuestion() {
+      clearCountTimers();
+      const q = game.questions[game.index];
+      game.questionStartTime = Date.now();
+      game.wrongAttemptsThisQ = 0;
+      game.wrongChoicesThisQ = [];
+      game.usedHintThisQ = false;
+      game.locked = false;
+
+      document.getElementById('hud-progress').textContent = `${game.index + 1} / ${game.questions.length}`;
+      const pct = (game.index / game.questions.length) * 100;
+      document.getElementById('track-fill').style.width = `${pct}%`;
+      document.getElementById('track-runner').style.left = `${Math.max(4, Math.min(94, pct))}%`;
+      updateComboBadge();
+
+      const bubble = document.getElementById('speech-bubble');
+      bubble.className = 'short-bubble';
+      bubble.textContent = '算一算！';
+
+      document.getElementById('eq-a').textContent = q.a;
+      const opEl = document.getElementById('eq-op');
+      opEl.textContent = q.op === '+' ? '+' : '−';
+      opEl.classList.toggle('minus', q.op === '-');
+      document.getElementById('eq-b').textContent = q.b;
+      const slot = document.getElementById('eq-slot');
+      slot.textContent = '?';
+      slot.classList.remove('filled');
+
+      document.getElementById('count-stage').classList.remove('show');
+
+      document.getElementById('options-grid').innerHTML = q.options.map((val, idx) => `
+        <button class="option-btn opt-${idx}" data-val="${val}" onclick="chooseOption(this, ${val})">${val}</button>
+      `).join('');
+
+      speakCurrentQuestion();
+    }
+
+    function updateComboBadge() {
+      const b = document.getElementById('combo-badge');
+      if (game && game.combo >= 2) { b.textContent = `🔥 ${game.combo} 连击`; b.classList.add('show'); }
+      else { b.classList.remove('show'); }
+    }
+
+    let feedbackTimer = null;
+    function showGentleFeedback(type, title, sub, emojis, durationMs = 1350) {
+      const overlay = document.getElementById('feedback-overlay');
+      const card = document.getElementById('feedback-card');
+      const sparkles = document.getElementById('feedback-sparkles');
+      const emojiRow = document.getElementById('feedback-emoji-row');
+      const titleEl = document.getElementById('feedback-title');
+      const subEl = document.getElementById('feedback-sub');
+      const qCard = document.querySelector('#screen-game .question-card');
+
+      clearTimeout(feedbackTimer);
+      card.classList.remove('is-right', 'is-wrong');
+      void card.offsetWidth;
+      card.classList.add(type === 'right' ? 'is-right' : 'is-wrong');
+
+      sparkles.textContent = type === 'right' ? '✨ 🌟 ✨' : '💛 🌈 💛';
+      emojiRow.innerHTML = type === 'right'
+        ? `<div class="feedback-mark-badge">
+             <svg class="feedback-svg" viewBox="0 0 80 80">
+               <path class="mark-path" d="M16 42 L33 59 L64 22" />
+             </svg>
+           </div>`
+        : `<div class="feedback-mark-badge">
+             <svg class="feedback-svg" viewBox="0 0 80 80">
+               <path class="mark-path" d="M22 22 L58 58" />
+               <path class="mark-path second" d="M58 22 L22 58" />
+             </svg>
+           </div>`;
+      titleEl.textContent = title;
+      subEl.textContent = sub || '';
+      overlay.classList.add('show');
+
+      if (qCard) {
+        qCard.classList.remove('flash-right', 'flash-wrong');
+        void qCard.offsetWidth;
+        qCard.classList.add(type === 'right' ? 'flash-right' : 'flash-wrong');
+      }
+
+      feedbackTimer = setTimeout(() => {
+        overlay.classList.remove('show');
+        if (qCard) qCard.classList.remove('flash-right', 'flash-wrong');
+      }, durationMs);
+    }
+
+    function hideGentleFeedback() {
+      clearTimeout(feedbackTimer);
+      const overlay = document.getElementById('feedback-overlay');
+      if (overlay) overlay.classList.remove('show');
+      const qCard = document.querySelector('#screen-game .question-card');
+      if (qCard) qCard.classList.remove('flash-right', 'flash-wrong');
+    }
+
+    function chooseOption(btnEl, value) {
+      if (!game || game.locked) return;
+      const q = game.questions[game.index];
+      const mascot = document.getElementById('game-mascot');
+      const bubble = document.getElementById('speech-bubble');
+
+      if (value === q.answer) {
+        game.locked = true;
+        clearCountTimers();
+        btnEl.classList.add('correct');
+        const slot = document.getElementById('eq-slot');
+        slot.textContent = q.answer;
+        slot.classList.add('filled');
+
+        const isFirstTry = game.wrongAttemptsThisQ === 0;
+        if (isFirstTry) { game.combo++; if (game.combo > game.maxCombo) game.maxCombo = game.combo; }
+        else { game.combo = 0; }
+        updateComboBadge();
+
+        game.records.push({
+          a: q.a, b: q.b, op: q.op, answer: q.answer, level: q.level, carry: q.carry,
+          firstCorrect: isFirstTry,
+          wrongChoices: [...game.wrongChoicesThisQ],
+          usedHint: game.usedHintThisQ,
+          timeSec: Number(((Date.now() - game.questionStartTime) / 1000).toFixed(1))
+        });
+
+        const mKey = `${q.a}${q.op}${q.b}`;
+        if (!isFirstTry) {
+          if (!store.mistakes[mKey]) {
+            store.mistakes[mKey] = { a: q.a, b: q.b, op: q.op, answer: q.answer, level: q.level, carry: q.carry, count: 0, lastWrongAt: Date.now() };
+          }
+          store.mistakes[mKey].count += 1;
+          store.mistakes[mKey].lastWrongAt = Date.now();
+        } else if (game.isMistakeMode && store.mistakes[mKey]) {
+          store.mistakes[mKey].count -= 1;
+          if (store.mistakes[mKey].count <= 0) delete store.mistakes[mKey];
+        }
+
+        mascot.classList.remove('happy', 'oops'); void mascot.offsetWidth; mascot.classList.add('happy');
+        bubble.className = 'short-bubble success';
+        const praiseTitle = game.combo >= 3
+          ? `🔥 ${game.combo}x Amazing!`
+          : SHORT_PRAISE[Math.floor(Math.random() * SHORT_PRAISE.length)];
+        bubble.textContent = praiseTitle;
+
+        const rightSub = `${q.a} ${q.op === '+' ? '+' : '−'} ${q.b} = ${q.answer}`;
+        showGentleFeedback('right', praiseTitle, rightSub, `${settings.avatar} 🌟`, 1080);
+
+        playCorrectSound(game.combo);
+        launchConfetti(game.combo >= 3 ? 42 : 24, 0.5);
+
+        const voiceLine = game.combo >= 3
+          ? 'Amazing!'
+          : VOICE_PRAISE[Math.floor(Math.random() * VOICE_PRAISE.length)];
+        speakText(voiceLine);
+
+        const nextPct = ((game.index + 1) / game.questions.length) * 100;
+        document.getElementById('track-fill').style.width = `${nextPct}%`;
+        document.getElementById('track-runner').style.left = `${Math.max(4, Math.min(94, nextPct))}%`;
+
+        setTimeout(() => {
+          if (!game) return;
+          hideGentleFeedback();
+          game.index++;
+          if (game.index >= game.questions.length) finishGame();
+          else renderCurrentQuestion();
+        }, 1200);
+      } else {
+        btnEl.disabled = true;
+        btnEl.classList.add('wrong');
+        game.wrongAttemptsThisQ++;
+        game.wrongChoicesThisQ.push(value);
+        game.combo = 0;
+        updateComboBadge();
+
+        mascot.classList.remove('happy', 'oops'); void mascot.offsetWidth; mascot.classList.add('oops');
+        bubble.className = 'short-bubble encourage';
+        playWrongSound();
+
+        if (game.wrongAttemptsThisQ >= 2) {
+          bubble.textContent = "Let's count! 💡";
+          showGentleFeedback('wrong', "Let's count!", '跟着苹果自己数一数吧 💡', '', 1200);
+          speakText("Let's count!");
+          const stage = document.getElementById('count-stage');
+          if (!stage.classList.contains('show')) {
+            game.usedHintThisQ = true;
+            stage.classList.add('show');
+            runCountAnimation(q);
+          }
+        } else {
+          const tryTitle = SHORT_TRY[Math.floor(Math.random() * SHORT_TRY.length)];
+          bubble.textContent = tryTitle;
+          showGentleFeedback('wrong', tryTitle, '再试一次哦 🤗', `${settings.avatar} 💪`, 1050);
+          speakText(VOICE_WRONG_1[Math.floor(Math.random() * VOICE_WRONG_1.length)]);
+        }
+      }
+    }
+
+    /* ============================================================
+       RESULT & PARENT DASHBOARD
+    ============================================================ */
+    function finishGame() {
+      stopTimer();
+      clearCountTimers();
+      const durationSec = Math.max(1, Math.round((Date.now() - game.startTime) / 1000));
+      const total = game.records.length;
+      const firstCorrect = game.records.filter(r => r.firstCorrect).length;
+      const accuracy = Math.round((firstCorrect / total) * 100);
+      const stars = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : 1;
+
+      const prevStars = store.totalStars;
+      store.totalStars += stars;
+      const newlyUnlocked = STICKERS.filter(s => s.need > prevStars && s.need <= store.totalStars);
+
+      const session = {
+        id: 'S' + Date.now(),
+        timestamp: Date.now(),
+        level: game.level,
+        opMode: game.opMode,
+        isMistakeMode: game.isMistakeMode,
+        total,
+        firstCorrect,
+        accuracy,
+        durationSec,
+        maxCombo: game.maxCombo,
+        stars,
+        items: game.records
+      };
+
+      store.sessions.unshift(session);
+      if (store.sessions.length > 100) store.sessions = store.sessions.slice(0, 100);
+      saveStore();
+
+      document.getElementById('total-stars-display').textContent = store.totalStars;
+      document.getElementById('res-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+      document.getElementById('res-title').textContent = accuracy === 100 ? '满分！🎉' : accuracy >= 90 ? '太棒啦！' : accuracy >= 70 ? '很不错！' : '继续加油！';
+
+      const sb = document.getElementById('new-sticker-banner');
+      if (newlyUnlocked.length > 0) {
+        sb.textContent = `🎉 新贴纸：${newlyUnlocked.map(s => s.emoji).join(' ')}`;
+        sb.classList.add('show');
+      } else {
+        sb.classList.remove('show');
+      }
+
+      document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('res-correct').textContent = `${firstCorrect} / ${total}`;
+      document.getElementById('res-time').textContent = formatDuration(durationSec);
+      document.getElementById('res-combo').textContent = game.maxCombo;
+
+      const wrongItems = game.records.filter(r => !r.firstCorrect);
+      window._lastWrongItems = wrongItems;
+      const retryBtn = document.getElementById('btn-retry-wrong');
+      if (wrongItems.length > 0) {
+        retryBtn.style.display = 'inline-flex';
+        retryBtn.textContent = `🎯 练错题 (${wrongItems.length})`;
+      } else {
+        retryBtn.style.display = 'none';
+      }
+
+      document.getElementById('res-detail-list').innerHTML = renderQuestionDetailRows(game.records);
+      showScreen('screen-result');
+      playWinSound();
+      launchConfetti(60, 0.35);
+      speakText(accuracy === 100 ? 'Perfect! Amazing!' : 'Well done!');
+    }
+
+    function renderQuestionDetailRows(items) {
+      return items.map((r, i) => `
+        <div class="detail-row ${r.firstCorrect ? '' : 'is-wrong'}">
+          <div class="detail-eq">${i + 1}. ${r.a} ${r.op === '+' ? '+' : '−'} ${r.b} = ${r.answer}</div>
+          <div class="detail-meta">
+            ${r.firstCorrect ? '<span class="tag tag-ok">✅ 一次答对</span>' : `<span class="tag tag-err">❌ 误选: ${r.wrongChoices.join('、')}</span>`}
+            ${r.carry ? `<span class="tag" style="background:#FFF3E0;color:#B85D00;">${r.op === '+' ? '进位' : '退位'}</span>` : ''}
+            ${r.usedHint ? '<span class="tag tag-hint">💡 用了数一数</span>' : ''}
+            <span class="tag tag-time">⏱️ ${r.timeSec}秒</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openParentDashboard() {
+      playClickSound();
+      stopTimer();
+      clearCountTimers();
+      if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
+      renderParentDashboard();
+      showScreen('screen-parent');
+    }
+
+    function switchParentTab(tabName) {
+      playClickSound();
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.parent-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
+    }
+
+    function getTodayQuestionCount() {
+      const todayStr = new Date().toDateString();
+      return store.sessions.reduce((sum, s) => sum + (new Date(s.timestamp).toDateString() === todayStr ? s.total : 0), 0);
+    }
+
+    function renderParentDashboard() {
+      const sessions = store.sessions;
+      let totalQ = 0, totalOk = 0;
+
+      const typeStats = {
+        addNoCarry: { label: '加法（不进位）', total: 0, ok: 0, color: '#38C976' },
+        addCarry:   { label: '加法（进位）',   total: 0, ok: 0, color: '#FF8A3D' },
+        subNoBorrow:{ label: '减法（不退位）', total: 0, ok: 0, color: '#4D96FF' },
+        subBorrow:  { label: '减法（退位）',   total: 0, ok: 0, color: '#9B72FF' }
+      };
+
+      const levelStats = {};
+      LEVELS.forEach(l => { levelStats[l.id] = { label: `${l.icon} ${l.badge} ${l.fullName}`, total: 0, ok: 0 }; });
+
+      for (const s of sessions) {
+        totalQ += s.total;
+        totalOk += s.firstCorrect;
+        for (const item of (s.items || [])) {
+          const k = item.op === '+' ? (item.carry ? 'addCarry' : 'addNoCarry') : (item.carry ? 'subBorrow' : 'subNoBorrow');
+          typeStats[k].total++;
+          if (item.firstCorrect) typeStats[k].ok++;
+          const lv = item.level || s.level || 1;
+          if (levelStats[lv]) { levelStats[lv].total++; if (item.firstCorrect) levelStats[lv].ok++; }
+        }
+      }
+
+      const overallAcc = totalQ > 0 ? Math.round((totalOk / totalQ) * 100) : 0;
+      document.getElementById('p-total-sessions').textContent = sessions.length;
+      document.getElementById('p-total-questions').textContent = totalQ;
+      document.getElementById('p-overall-acc').textContent = totalQ > 0 ? `${overallAcc}%` : '--';
+      document.getElementById('p-today-count').textContent = `${getTodayQuestionCount()} 题`;
+
+      const typeEl = document.getElementById('mastery-by-type');
+      typeEl.innerHTML = totalQ === 0
+        ? '<div class="empty-state">完成练习后将显示各题型掌握度</div>'
+        : Object.values(typeStats).map(st => {
+            const pct = st.total > 0 ? Math.round((st.ok / st.total) * 100) : null;
+            return `<div class="mastery-row">
+              <div class="mastery-head"><span>${st.label}</span><span>${pct === null ? '暂未练习' : `${pct}%（${st.ok}/${st.total}）`}</span></div>
+              <div class="progress-rail"><div class="progress-bar" style="width:${pct || 0}%; background:${st.color};"></div></div>
+            </div>`;
+          }).join('');
+
+      document.getElementById('mastery-by-level').innerHTML = Object.values(levelStats).map(st => {
+        const pct = st.total > 0 ? Math.round((st.ok / st.total) * 100) : null;
+        const c = pct === null ? '#CBD5E1' : pct >= 85 ? '#38C976' : pct >= 65 ? '#FFB347' : '#FF6B6B';
+        return `<div class="mastery-row">
+          <div class="mastery-head"><span>${st.label}</span><span>${pct === null ? '暂未挑战' : `${pct}%（${st.ok}/${st.total}）`}</span></div>
+          <div class="progress-rail"><div class="progress-bar" style="width:${pct || 0}%; background:${c};"></div></div>
+        </div>`;
+      }).join('');
+
+      // Advice
+      const lines = [];
+      if (totalQ === 0) {
+        lines.push('暂无数据，建议每天玩 1~2 轮（每轮 10 题），轻松保持手感！');
+      } else {
+        if (overallAcc >= 90) lines.push(`🌟 总体正确率 ${overallAcc}%，掌握很扎实，可以尝试升一级挑战！`);
+        else if (overallAcc >= 75) lines.push(`👍 总体正确率 ${overallAcc}%，稳步进步中，建议定期重练错题本。`);
+        else lines.push(`💪 总体正确率 ${overallAcc}%，建议先降低一档难度，多用「💡 数一数」动画帮孩子理解。`);
+
+        const weak = Object.values(typeStats).filter(t => t.total >= 3 && (t.ok / t.total) < 0.8).sort((a, b) => (a.ok / a.total) - (b.ok / b.total));
+        if (weak.length > 0) {
+          const w = weak[0];
+          lines.push(`🎯 薄弱点：「${w.label}」正确率 ${Math.round((w.ok / w.total) * 100)}%（${w.ok}/${w.total}），可重点巩固。`);
+        }
+        const mCnt = Object.keys(store.mistakes).length;
+        if (mCnt > 0) lines.push(`📌 当前错题本有 ${mCnt} 题，建议下次先做「错题专项」。`);
+      }
+      document.getElementById('parent-advice').innerHTML = lines.join('<br>');
+
+      // History
+      const histEl = document.getElementById('history-list');
+      histEl.innerHTML = sessions.length === 0
+        ? '<div class="empty-state">暂无历史记录</div>'
+        : sessions.map((s, idx) => {
+            const lv = LEVELS.find(l => l.id === s.level);
+            const lvLabel = s.isMistakeMode ? '🎯 错题专项' : (lv ? `${lv.icon} ${lv.badge} ${lv.fullName}` : `Lv.${s.level}`);
+            const opLabel = s.opMode === 'add' ? '只练加法' : s.opMode === 'sub' ? '只练减法' : '加减混合';
+            return `<div class="history-item" id="hist-${idx}" onclick="toggleHistoryItem(${idx})">
+              <div class="history-summary">
+                <div>
+                  <div style="font-weight:900; font-size:15px;">${lvLabel} · ${opLabel}</div>
+                  <div style="font-size:12px; color:var(--text-sub); font-weight:700; margin-top:2px;">
+                    ${formatDateTime(s.timestamp)} · ${formatDuration(s.durationSec)} · 最高连击 ${s.maxCombo}
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="tag ${s.accuracy >= 85 ? 'tag-ok' : 'tag-err'}">${s.firstCorrect}/${s.total} (${s.accuracy}%)</span>
+                  <span>${'⭐'.repeat(s.stars)}</span>
+                  <span style="font-size:12px; color:#8A94A6;">▼</span>
+                </div>
+              </div>
+              <div class="history-detail-drawer" onclick="event.stopPropagation()">
+                <div class="detail-list">${renderQuestionDetailRows(s.items || [])}</div>
+              </div>
+            </div>`;
+          }).join('');
+
+      // Mistakes
+      const mistakes = Object.values(store.mistakes).sort((a, b) => b.count - a.count);
+      const mBtn = document.getElementById('btn-parent-practice-mistakes');
+      const mEl = document.getElementById('mistake-list');
+      if (mistakes.length === 0) {
+        mBtn.style.display = 'none';
+        mEl.innerHTML = '<div class="empty-state">🎉 错题本空空如也！</div>';
+      } else {
+        mBtn.style.display = 'inline-flex';
+        mEl.innerHTML = `<div class="mistake-chip-grid">${mistakes.map(m => `
+          <div class="mistake-card">
+            <div class="mistake-eq">${m.a} ${m.op === '+' ? '+' : '−'} ${m.b} = ${m.answer}</div>
+            <div class="mistake-sub">错 ${m.count} 次 · ${m.carry ? (m.op === '+' ? '进位加法' : '退位减法') : '不进退位'}</div>
+          </div>`).join('')}</div>`;
+      }
+    }
+
+    function toggleHistoryItem(idx) {
+      const el = document.getElementById(`hist-${idx}`);
+      if (el) el.classList.toggle('open');
+    }
+
+    function copyParentReport() {
+      const sessions = store.sessions;
+      if (sessions.length === 0) { showToast('还没有练习记录'); return; }
+      const totalQ = sessions.reduce((s, x) => s + x.total, 0);
+      const totalOk = sessions.reduce((s, x) => s + x.firstCorrect, 0);
+      const latest = sessions[0];
+      const lv = LEVELS.find(l => l.id === latest.level);
+      const mistakes = Object.values(store.mistakes).sort((a, b) => b.count - a.count).slice(0, 8);
+      const text = [
+        `【数学大冒险 · 家长检查报告】`,
+        `时间：${formatDateTime(Date.now())}`,
+        `累计：${sessions.length} 轮 / ${totalQ} 题，总正确率 ${Math.round((totalOk / totalQ) * 100)}%`,
+        `今日：${getTodayQuestionCount()} 题，累计星星 ${store.totalStars} 颗`,
+        `最近一轮：${latest.isMistakeMode ? '错题专项' : (lv ? lv.badge + ' ' + lv.fullName : '')}，${latest.firstCorrect}/${latest.total}（${latest.accuracy}%），用时 ${formatDuration(latest.durationSec)}`,
+        mistakes.length ? `错题本：\n` + mistakes.map(m => `  · ${m.a} ${m.op} ${m.b} = ${m.answer}（错${m.count}次）`).join('\n') : `错题本：无`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('✅ 报告已复制')).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('✅ 报告已复制'); } catch (e) { showToast('复制失败'); }
+      document.body.removeChild(ta);
+    }
+
+    function openClearModal() { document.getElementById('clear-modal').classList.add('show'); }
+    function closeClearModal() { document.getElementById('clear-modal').classList.remove('show'); }
+    function confirmClearData() {
+      store = defaultStore();
+      saveStore();
+      closeClearModal();
+      renderHome();
+      renderParentDashboard();
+      showToast('已清空记录');
+    }
+
+    function formatDuration(sec) { return sec < 60 ? `${sec}秒` : `${Math.floor(sec / 60)}分${sec % 60}秒`; }
+    function formatDateTime(ts) {
+      const d = new Date(ts), p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!game || game.locked) return;
+      if (!document.getElementById('screen-game').classList.contains('active')) return;
+      const idx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (idx !== -1) {
+        const btns = document.querySelectorAll('#options-grid .option-btn');
+        if (btns[idx] && !btns[idx].disabled) btns[idx].click();
+      }
+    });
+
+    renderHome();
+  </script>
+</body>
+</html>
